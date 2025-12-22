@@ -288,6 +288,133 @@ namespace ClipManager
         }
 
         /// <summary>
+        /// Moves a clip to the bottom of the history (oldest position)
+        /// </summary>
+        /// <param name="clip">The clip to move to the bottom</param>
+        public void MoveToBottom(ClipItem clip)
+        {
+            if (clip == null)
+            {
+                return;
+            }
+
+            // Find the clip in the list by comparing content
+            int index = -1;
+            for (int i = 0; i < _clips.Count; i++)
+            {
+                if (IsDuplicate(_clips[i], clip))
+                {
+                    index = i;
+                    break;
+                }
+            }
+
+            // If found, remove it and add it to the beginning (oldest position)
+            if (index >= 0)
+            {
+                ClipItem existingClip = _clips[index];
+                _clips.RemoveAt(index);
+                _clips.Insert(0, existingClip);
+                
+                // Track changes for auto-save
+                _changesSinceLastSave++;
+                if (_changesSinceLastSave >= 10)
+                {
+                    _changesSinceLastSave = 0;
+                    OnAutoSaveRequested();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Moves a clip up by one position (towards more recent)
+        /// </summary>
+        /// <param name="clip">The clip to move up</param>
+        /// <returns>True if the clip was moved, false if already at top or not found</returns>
+        public bool MoveUpOne(ClipItem clip)
+        {
+            if (clip == null)
+            {
+                return false;
+            }
+
+            // Find the clip in the list by comparing content
+            int index = -1;
+            for (int i = 0; i < _clips.Count; i++)
+            {
+                if (IsDuplicate(_clips[i], clip))
+                {
+                    index = i;
+                    break;
+                }
+            }
+
+            // If found and not already at the top (end of list)
+            if (index >= 0 && index < _clips.Count - 1)
+            {
+                ClipItem existingClip = _clips[index];
+                _clips.RemoveAt(index);
+                _clips.Insert(index + 1, existingClip);
+                
+                // Track changes for auto-save
+                _changesSinceLastSave++;
+                if (_changesSinceLastSave >= 10)
+                {
+                    _changesSinceLastSave = 0;
+                    OnAutoSaveRequested();
+                }
+                
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Moves a clip down by one position (towards older)
+        /// </summary>
+        /// <param name="clip">The clip to move down</param>
+        /// <returns>True if the clip was moved, false if already at bottom or not found</returns>
+        public bool MoveDownOne(ClipItem clip)
+        {
+            if (clip == null)
+            {
+                return false;
+            }
+
+            // Find the clip in the list by comparing content
+            int index = -1;
+            for (int i = 0; i < _clips.Count; i++)
+            {
+                if (IsDuplicate(_clips[i], clip))
+                {
+                    index = i;
+                    break;
+                }
+            }
+
+            // If found and not already at the bottom (beginning of list)
+            if (index > 0)
+            {
+                ClipItem existingClip = _clips[index];
+                _clips.RemoveAt(index);
+                _clips.Insert(index - 1, existingClip);
+                
+                // Track changes for auto-save
+                _changesSinceLastSave++;
+                if (_changesSinceLastSave >= 10)
+                {
+                    _changesSinceLastSave = 0;
+                    OnAutoSaveRequested();
+                }
+                
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
         /// Raises the AutoSaveRequested event
         /// </summary>
         protected virtual void OnAutoSaveRequested()

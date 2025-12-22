@@ -214,6 +214,8 @@
 
 - [x] 19. Update search form
 
+
+
   - Update search form to allow reorder clipboard history
   - Add a Button to clear clipboard history
   - Allow edit text items in clipboard history

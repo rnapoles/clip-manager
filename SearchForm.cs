@@ -13,8 +13,10 @@ namespace ClipManager
         private TextBox searchTextBox;
         private ListBox resultsListBox;
         private Button clearHistoryButton;
+        private Button moveToTopButton;
         private Button moveUpButton;
         private Button moveDownButton;
+        private Button moveToBottomButton;
         private Button editButton;
         private Button removeButton;
         private ClipHistory clipHistory;
@@ -104,10 +106,20 @@ namespace ClipManager
             int buttonHeight = 30;
             int buttonSpacing = 10;
 
+            // Move to Top button
+            moveToTopButton = new Button();
+            moveToTopButton.Text = "Move to Top";
+            moveToTopButton.Location = new Point(buttonX, buttonY);
+            moveToTopButton.Width = buttonWidth;
+            moveToTopButton.Height = buttonHeight;
+            moveToTopButton.Click += MoveToTopButton_Click;
+            moveToTopButton.Enabled = false;
+            this.Controls.Add(moveToTopButton);
+
             // Move Up button
             moveUpButton = new Button();
             moveUpButton.Text = "Move Up";
-            moveUpButton.Location = new Point(buttonX, buttonY);
+            moveUpButton.Location = new Point(buttonX, buttonY + (buttonHeight + buttonSpacing));
             moveUpButton.Width = buttonWidth;
             moveUpButton.Height = buttonHeight;
             moveUpButton.Click += MoveUpButton_Click;
@@ -117,17 +129,27 @@ namespace ClipManager
             // Move Down button
             moveDownButton = new Button();
             moveDownButton.Text = "Move Down";
-            moveDownButton.Location = new Point(buttonX, buttonY + buttonHeight + buttonSpacing);
+            moveDownButton.Location = new Point(buttonX, buttonY + (buttonHeight + buttonSpacing) * 2);
             moveDownButton.Width = buttonWidth;
             moveDownButton.Height = buttonHeight;
             moveDownButton.Click += MoveDownButton_Click;
             moveDownButton.Enabled = false;
             this.Controls.Add(moveDownButton);
 
+            // Move to Bottom button
+            moveToBottomButton = new Button();
+            moveToBottomButton.Text = "Move to Bottom";
+            moveToBottomButton.Location = new Point(buttonX, buttonY + (buttonHeight + buttonSpacing) * 3);
+            moveToBottomButton.Width = buttonWidth;
+            moveToBottomButton.Height = buttonHeight;
+            moveToBottomButton.Click += MoveToBottomButton_Click;
+            moveToBottomButton.Enabled = false;
+            this.Controls.Add(moveToBottomButton);
+
             // Edit button
             editButton = new Button();
             editButton.Text = "Edit Text";
-            editButton.Location = new Point(buttonX, buttonY + (buttonHeight + buttonSpacing) * 2);
+            editButton.Location = new Point(buttonX, buttonY + (buttonHeight + buttonSpacing) * 4);
             editButton.Width = buttonWidth;
             editButton.Height = buttonHeight;
             editButton.Click += EditButton_Click;
@@ -137,7 +159,7 @@ namespace ClipManager
             // Remove button
             removeButton = new Button();
             removeButton.Text = "Remove";
-            removeButton.Location = new Point(buttonX, buttonY + (buttonHeight + buttonSpacing) * 3);
+            removeButton.Location = new Point(buttonX, buttonY + (buttonHeight + buttonSpacing) * 5);
             removeButton.Width = buttonWidth;
             removeButton.Height = buttonHeight;
             removeButton.Click += RemoveButton_Click;
@@ -254,8 +276,13 @@ namespace ClipManager
                              selectedItem.Clip.ContentType == ClipContentType.Text;
 
             // Enable/disable buttons based on selection
-            moveUpButton.Enabled = hasSelection && resultsListBox.SelectedIndex > 0;
-            moveDownButton.Enabled = hasSelection && resultsListBox.SelectedIndex < resultsListBox.Items.Count - 1;
+            bool isAtTop = resultsListBox.SelectedIndex == 0;
+            bool isAtBottom = resultsListBox.SelectedIndex == resultsListBox.Items.Count - 1;
+            
+            moveToTopButton.Enabled = hasSelection && !isAtTop;
+            moveUpButton.Enabled = hasSelection && !isAtTop;
+            moveDownButton.Enabled = hasSelection && !isAtBottom;
+            moveToBottomButton.Enabled = hasSelection && !isAtBottom;
             editButton.Enabled = isTextClip;
             removeButton.Enabled = hasSelection;
         }
@@ -280,9 +307,9 @@ namespace ClipManager
         }
 
         /// <summary>
-        /// Handles the Move Up button click to reorder clips
+        /// Handles the Move to Top button click
         /// </summary>
-        private void MoveUpButton_Click(object sender, EventArgs e)
+        private void MoveToTopButton_Click(object sender, EventArgs e)
         {
             if (resultsListBox.SelectedItem == null || resultsListBox.SelectedIndex == 0)
             {
@@ -298,17 +325,49 @@ namespace ClipManager
             // Move the clip to the top (most recent position)
             clipHistory.MoveToTop(selectedItem.Clip);
 
-            // Refresh the list and maintain selection
-            int newIndex = 0;
+            // Refresh the list and maintain selection at top
             RefreshList();
-            if (newIndex < resultsListBox.Items.Count)
+            if (resultsListBox.Items.Count > 0)
             {
-                resultsListBox.SelectedIndex = newIndex;
+                resultsListBox.SelectedIndex = 0;
             }
         }
 
         /// <summary>
-        /// Handles the Move Down button click to reorder clips
+        /// Handles the Move Up button click to shift clip up by one position
+        /// </summary>
+        private void MoveUpButton_Click(object sender, EventArgs e)
+        {
+            if (resultsListBox.SelectedItem == null || resultsListBox.SelectedIndex == 0)
+            {
+                return;
+            }
+
+            ClipListItem selectedItem = resultsListBox.SelectedItem as ClipListItem;
+            if (selectedItem == null || selectedItem.Clip == null)
+            {
+                return;
+            }
+
+            int currentIndex = resultsListBox.SelectedIndex;
+
+            // Move the clip up by one position
+            bool moved = clipHistory.MoveUpOne(selectedItem.Clip);
+
+            if (moved)
+            {
+                // Refresh the list and update selection
+                RefreshList();
+                int newIndex = currentIndex - 1;
+                if (newIndex >= 0 && newIndex < resultsListBox.Items.Count)
+                {
+                    resultsListBox.SelectedIndex = newIndex;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Handles the Move Down button click to shift clip down by one position
         /// </summary>
         private void MoveDownButton_Click(object sender, EventArgs e)
         {
@@ -326,22 +385,46 @@ namespace ClipManager
 
             int currentIndex = resultsListBox.SelectedIndex;
 
-            // Get the clip below the current one
-            if (currentIndex + 1 < resultsListBox.Items.Count)
-            {
-                ClipListItem itemBelow = resultsListBox.Items[currentIndex + 1] as ClipListItem;
-                if (itemBelow != null && itemBelow.Clip != null)
-                {
-                    // Move the item below to the top, which effectively moves current item down
-                    clipHistory.MoveToTop(itemBelow.Clip);
+            // Move the clip down by one position
+            bool moved = clipHistory.MoveDownOne(selectedItem.Clip);
 
-                    // Refresh the list and maintain selection
-                    RefreshList();
-                    if (currentIndex < resultsListBox.Items.Count)
-                    {
-                        resultsListBox.SelectedIndex = currentIndex;
-                    }
+            if (moved)
+            {
+                // Refresh the list and update selection
+                RefreshList();
+                int newIndex = currentIndex + 1;
+                if (newIndex < resultsListBox.Items.Count)
+                {
+                    resultsListBox.SelectedIndex = newIndex;
                 }
+            }
+        }
+
+        /// <summary>
+        /// Handles the Move to Bottom button click
+        /// </summary>
+        private void MoveToBottomButton_Click(object sender, EventArgs e)
+        {
+            if (resultsListBox.SelectedItem == null || 
+                resultsListBox.SelectedIndex >= resultsListBox.Items.Count - 1)
+            {
+                return;
+            }
+
+            ClipListItem selectedItem = resultsListBox.SelectedItem as ClipListItem;
+            if (selectedItem == null || selectedItem.Clip == null)
+            {
+                return;
+            }
+
+            // Move the clip to the bottom (oldest position)
+            clipHistory.MoveToBottom(selectedItem.Clip);
+
+            // Refresh the list and maintain selection at bottom
+            RefreshList();
+            if (resultsListBox.Items.Count > 0)
+            {
+                resultsListBox.SelectedIndex = resultsListBox.Items.Count - 1;
             }
         }
 
