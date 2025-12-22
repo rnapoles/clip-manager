@@ -84,7 +84,7 @@ namespace ClipManager
             numMaxClipCount.Location = new Point(170, 23);
             numMaxClipCount.Size = new Size(80, 20);
             numMaxClipCount.Minimum = 1;
-            numMaxClipCount.Maximum = 100;
+            numMaxClipCount.Maximum = 1024;
             numMaxClipCount.Value = 25;
             grpClipSettings.Controls.Add(numMaxClipCount);
 
@@ -100,7 +100,7 @@ namespace ClipManager
             numMaxTrayMenuItems.Location = new Point(170, 58);
             numMaxTrayMenuItems.Size = new Size(80, 20);
             numMaxTrayMenuItems.Minimum = 1;
-            numMaxTrayMenuItems.Maximum = 50;
+            numMaxTrayMenuItems.Maximum = 1024;
             numMaxTrayMenuItems.Value = 15;
             grpClipSettings.Controls.Add(numMaxTrayMenuItems);
 
@@ -167,10 +167,10 @@ namespace ClipManager
         private bool ValidateConfiguration()
         {
             // Validate max clip count is within range
-            if (numMaxClipCount.Value < 1 || numMaxClipCount.Value > 100)
+            if (numMaxClipCount.Value < 1 || numMaxClipCount.Value > 1024)
             {
                 MessageBox.Show(
-                    "Maximum clip count must be between 1 and 100.",
+                    "Maximum clip count must be between 1 and 1024.",
                     "Validation Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -179,10 +179,10 @@ namespace ClipManager
             }
 
             // Validate max tray menu items is within range
-            if (numMaxTrayMenuItems.Value < 1 || numMaxTrayMenuItems.Value > 50)
+            if (numMaxTrayMenuItems.Value < 1 || numMaxTrayMenuItems.Value > 1024)
             {
                 MessageBox.Show(
-                    "Maximum tray menu items must be between 1 and 50.",
+                    "Maximum tray menu items must be between 1 and 1024.",
                     "Validation Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
