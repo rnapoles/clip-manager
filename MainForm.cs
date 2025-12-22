@@ -363,6 +363,10 @@ namespace ClipManager
             configItem.Click += ConfigItem_Click;
             trayMenu.Items.Add(configItem);
 
+            ToolStripMenuItem manageItem = new ToolStripMenuItem("Manage");
+            manageItem.Click += ManageItem_Click;
+            trayMenu.Items.Add(manageItem);
+
             ToolStripMenuItem saveClipSetItem = new ToolStripMenuItem("Save Clip Set");
             saveClipSetItem.Click += SaveClipSetItem_Click;
             trayMenu.Items.Add(saveClipSetItem);
@@ -612,6 +616,14 @@ namespace ClipManager
                     ToolTipIcon.Info
                 );
             }
+        }
+
+        /// <summary>
+        /// Handles manage menu item click
+        /// </summary>
+        private void ManageItem_Click(object sender, EventArgs e)
+        {
+            ShowSearchDialog();
         }
 
         /// <summary>
