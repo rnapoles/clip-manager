@@ -1,0 +1,37 @@
+@echo off
+REM Build script for ClipManager using .NET Framework 4.0 compiler
+
+set CSC_PATH=C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe
+
+if not exist "%CSC_PATH%" (
+    echo Error: C# compiler not found at %CSC_PATH%
+    echo Please ensure .NET Framework 4.0 is installed
+    exit /b 1
+)
+
+echo Building ClipManager...
+
+REM Compile all C# files
+"%CSC_PATH%" /target:winexe ^
+    /out:ClipManager.exe ^
+    /main:ClipManager.MainForm ^
+    /reference:System.Windows.Forms.dll ^
+    /reference:System.Drawing.dll ^
+    /reference:System.Xml.dll ^
+    ConfigurationManager.cs ^
+    ConfigurationForm.cs ^
+    ClipHistory.cs ^
+    ClipboardMonitor.cs ^
+    ClipboardWriter.cs ^
+    ClipSetManager.cs ^
+    HotkeyManager.cs ^
+    MainForm.cs ^
+    SearchForm.cs ^
+    Models\*.cs
+
+if %ERRORLEVEL% EQU 0 (
+    echo Build successful! Output: ClipManager.exe
+) else (
+    echo Build failed with error code %ERRORLEVEL%
+    exit /b %ERRORLEVEL%
+)
