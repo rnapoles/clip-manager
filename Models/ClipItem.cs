@@ -21,9 +21,10 @@ namespace ClipManager.Models
 
         /// <summary>
         /// Returns a preview string for display purposes
+        /// Removes newlines, tabs, and control characters to prevent UI breaking
         /// </summary>
         /// <param name="maxLength">Maximum length of the preview string</param>
-        /// <returns>Preview string</returns>
+        /// <returns>Preview string sanitized for menu display</returns>
         public string GetPreview(int maxLength = 50)
         {
             if (ContentType == ClipContentType.Bitmap)
@@ -36,12 +37,48 @@ namespace ClipManager.Models
                 return "[Empty]";
             }
 
-            if (TextContent.Length <= maxLength)
+            // Sanitize the text: remove newlines, carriage returns, tabs, and control characters
+            string sanitized = TextContent;
+            
+            // Replace newlines and carriage returns with spaces
+            sanitized = sanitized.Replace("\r\n", " ");
+            sanitized = sanitized.Replace("\n", " ");
+            sanitized = sanitized.Replace("\r", " ");
+            sanitized = sanitized.Replace("\t", " ");
+            
+            // Remove other control characters (ASCII 0-31 except space)
+            char[] chars = sanitized.ToCharArray();
+            for (int i = 0; i < chars.Length; i++)
             {
-                return TextContent;
+                if (char.IsControl(chars[i]) && chars[i] != ' ')
+                {
+                    chars[i] = ' ';
+                }
+            }
+            sanitized = new string(chars);
+            
+            // Collapse multiple spaces into single space
+            while (sanitized.Contains("  "))
+            {
+                sanitized = sanitized.Replace("  ", " ");
+            }
+            
+            // Trim leading and trailing spaces
+            sanitized = sanitized.Trim();
+            
+            // If empty after sanitization, return placeholder
+            if (string.IsNullOrEmpty(sanitized))
+            {
+                return "[Empty]";
+            }
+            
+            // Truncate if necessary and add ellipsis
+            if (sanitized.Length <= maxLength)
+            {
+                return sanitized;
             }
 
-            return TextContent.Substring(0, maxLength) + "...";
+            return sanitized.Substring(0, maxLength) + "...";
         }
     }
 }
