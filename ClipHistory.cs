@@ -297,5 +297,90 @@ namespace ClipManager
                 AutoSaveRequested(this, EventArgs.Empty);
             }
         }
+
+        /// <summary>
+        /// Removes a specific clip from the history
+        /// </summary>
+        /// <param name="clip">The clip to remove</param>
+        /// <returns>True if the clip was found and removed, false otherwise</returns>
+        public bool RemoveClip(ClipItem clip)
+        {
+            if (clip == null)
+            {
+                return false;
+            }
+
+            // Find the clip in the list by comparing content
+            int index = -1;
+            for (int i = 0; i < _clips.Count; i++)
+            {
+                if (IsDuplicate(_clips[i], clip))
+                {
+                    index = i;
+                    break;
+                }
+            }
+
+            // If found, remove it
+            if (index >= 0)
+            {
+                _clips.RemoveAt(index);
+                
+                // Track changes for auto-save
+                _changesSinceLastSave++;
+                if (_changesSinceLastSave >= 10)
+                {
+                    _changesSinceLastSave = 0;
+                    OnAutoSaveRequested();
+                }
+                
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Updates the text content of a specific clip
+        /// </summary>
+        /// <param name="clip">The clip to update</param>
+        /// <param name="newTextContent">The new text content</param>
+        /// <returns>True if the clip was found and updated, false otherwise</returns>
+        public bool UpdateClipText(ClipItem clip, string newTextContent)
+        {
+            if (clip == null || clip.ContentType != ClipContentType.Text)
+            {
+                return false;
+            }
+
+            // Find the clip in the list by comparing content
+            int index = -1;
+            for (int i = 0; i < _clips.Count; i++)
+            {
+                if (IsDuplicate(_clips[i], clip))
+                {
+                    index = i;
+                    break;
+                }
+            }
+
+            // If found, update its text content
+            if (index >= 0)
+            {
+                _clips[index].TextContent = newTextContent;
+                
+                // Track changes for auto-save
+                _changesSinceLastSave++;
+                if (_changesSinceLastSave >= 10)
+                {
+                    _changesSinceLastSave = 0;
+                    OnAutoSaveRequested();
+                }
+                
+                return true;
+            }
+
+            return false;
+        }
     }
 }

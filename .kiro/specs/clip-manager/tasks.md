@@ -212,5 +212,18 @@
   - Show last x items in clipboard history in Systray context menu
   - When click the item copy the item value to clipboard
 
-- [ ] 19. Final checkpoint - Ensure all tests pass
+- [x] 19. Update search form
+
+
+
+
+
+
+  - Update search form to allow reorder clipboard history
+  - Add a Button to clear clipboard history
+  - Allow edit text items in clipboard history
+  - Allow remove items in clipboard history
+
+
+- [ ] 20. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.

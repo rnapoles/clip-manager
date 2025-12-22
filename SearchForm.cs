@@ -12,6 +12,11 @@ namespace ClipManager
     {
         private TextBox searchTextBox;
         private ListBox resultsListBox;
+        private Button clearHistoryButton;
+        private Button moveUpButton;
+        private Button moveDownButton;
+        private Button editButton;
+        private Button removeButton;
         private ClipHistory clipHistory;
         private ClipboardWriter clipboardWriter;
 
@@ -46,8 +51,8 @@ namespace ClipManager
         {
             // Configure form
             this.Text = "ClipManager - Search";
-            this.Width = 500;
-            this.Height = 400;
+            this.Width = 650;
+            this.Height = 450;
             this.StartPosition = FormStartPosition.CenterScreen;
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
@@ -67,6 +72,14 @@ namespace ClipManager
             searchTextBox.TextChanged += SearchTextBox_TextChanged;
             this.Controls.Add(searchTextBox);
 
+            // Create clear history button
+            clearHistoryButton = new Button();
+            clearHistoryButton.Text = "Clear History";
+            clearHistoryButton.Location = new Point(480, 10);
+            clearHistoryButton.Width = 140;
+            clearHistoryButton.Click += ClearHistoryButton_Click;
+            this.Controls.Add(clearHistoryButton);
+
             // Create results label
             Label resultsLabel = new Label();
             resultsLabel.Text = "Results:";
@@ -78,10 +91,58 @@ namespace ClipManager
             resultsListBox = new ListBox();
             resultsListBox.Location = new Point(10, 70);
             resultsListBox.Width = 460;
-            resultsListBox.Height = 280;
+            resultsListBox.Height = 320;
             resultsListBox.DoubleClick += ResultsListBox_DoubleClick;
             resultsListBox.KeyDown += ResultsListBox_KeyDown;
+            resultsListBox.SelectedIndexChanged += ResultsListBox_SelectedIndexChanged;
             this.Controls.Add(resultsListBox);
+
+            // Create button panel for reordering and editing
+            int buttonX = 480;
+            int buttonY = 70;
+            int buttonWidth = 140;
+            int buttonHeight = 30;
+            int buttonSpacing = 10;
+
+            // Move Up button
+            moveUpButton = new Button();
+            moveUpButton.Text = "Move Up";
+            moveUpButton.Location = new Point(buttonX, buttonY);
+            moveUpButton.Width = buttonWidth;
+            moveUpButton.Height = buttonHeight;
+            moveUpButton.Click += MoveUpButton_Click;
+            moveUpButton.Enabled = false;
+            this.Controls.Add(moveUpButton);
+
+            // Move Down button
+            moveDownButton = new Button();
+            moveDownButton.Text = "Move Down";
+            moveDownButton.Location = new Point(buttonX, buttonY + buttonHeight + buttonSpacing);
+            moveDownButton.Width = buttonWidth;
+            moveDownButton.Height = buttonHeight;
+            moveDownButton.Click += MoveDownButton_Click;
+            moveDownButton.Enabled = false;
+            this.Controls.Add(moveDownButton);
+
+            // Edit button
+            editButton = new Button();
+            editButton.Text = "Edit Text";
+            editButton.Location = new Point(buttonX, buttonY + (buttonHeight + buttonSpacing) * 2);
+            editButton.Width = buttonWidth;
+            editButton.Height = buttonHeight;
+            editButton.Click += EditButton_Click;
+            editButton.Enabled = false;
+            this.Controls.Add(editButton);
+
+            // Remove button
+            removeButton = new Button();
+            removeButton.Text = "Remove";
+            removeButton.Location = new Point(buttonX, buttonY + (buttonHeight + buttonSpacing) * 3);
+            removeButton.Width = buttonWidth;
+            removeButton.Height = buttonHeight;
+            removeButton.Click += RemoveButton_Click;
+            removeButton.Enabled = false;
+            this.Controls.Add(removeButton);
 
             // Set focus to search box
             this.ActiveControl = searchTextBox;
@@ -178,6 +239,261 @@ namespace ClipManager
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning
                 );
+            }
+        }
+
+        /// <summary>
+        /// Handles selection changes in the results list to enable/disable buttons
+        /// </summary>
+        private void ResultsListBox_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            bool hasSelection = resultsListBox.SelectedItem != null;
+            ClipListItem selectedItem = resultsListBox.SelectedItem as ClipListItem;
+            bool isTextClip = hasSelection && selectedItem != null && 
+                             selectedItem.Clip != null && 
+                             selectedItem.Clip.ContentType == ClipContentType.Text;
+
+            // Enable/disable buttons based on selection
+            moveUpButton.Enabled = hasSelection && resultsListBox.SelectedIndex > 0;
+            moveDownButton.Enabled = hasSelection && resultsListBox.SelectedIndex < resultsListBox.Items.Count - 1;
+            editButton.Enabled = isTextClip;
+            removeButton.Enabled = hasSelection;
+        }
+
+        /// <summary>
+        /// Handles the Clear History button click
+        /// </summary>
+        private void ClearHistoryButton_Click(object sender, EventArgs e)
+        {
+            DialogResult result = MessageBox.Show(
+                "Are you sure you want to clear all clipboard history?",
+                "Clear History",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question
+            );
+
+            if (result == DialogResult.Yes)
+            {
+                clipHistory.Clear();
+                LoadAllClips();
+            }
+        }
+
+        /// <summary>
+        /// Handles the Move Up button click to reorder clips
+        /// </summary>
+        private void MoveUpButton_Click(object sender, EventArgs e)
+        {
+            if (resultsListBox.SelectedItem == null || resultsListBox.SelectedIndex == 0)
+            {
+                return;
+            }
+
+            ClipListItem selectedItem = resultsListBox.SelectedItem as ClipListItem;
+            if (selectedItem == null || selectedItem.Clip == null)
+            {
+                return;
+            }
+
+            // Move the clip to the top (most recent position)
+            clipHistory.MoveToTop(selectedItem.Clip);
+
+            // Refresh the list and maintain selection
+            int newIndex = 0;
+            RefreshList();
+            if (newIndex < resultsListBox.Items.Count)
+            {
+                resultsListBox.SelectedIndex = newIndex;
+            }
+        }
+
+        /// <summary>
+        /// Handles the Move Down button click to reorder clips
+        /// </summary>
+        private void MoveDownButton_Click(object sender, EventArgs e)
+        {
+            if (resultsListBox.SelectedItem == null || 
+                resultsListBox.SelectedIndex >= resultsListBox.Items.Count - 1)
+            {
+                return;
+            }
+
+            ClipListItem selectedItem = resultsListBox.SelectedItem as ClipListItem;
+            if (selectedItem == null || selectedItem.Clip == null)
+            {
+                return;
+            }
+
+            int currentIndex = resultsListBox.SelectedIndex;
+
+            // Get the clip below the current one
+            if (currentIndex + 1 < resultsListBox.Items.Count)
+            {
+                ClipListItem itemBelow = resultsListBox.Items[currentIndex + 1] as ClipListItem;
+                if (itemBelow != null && itemBelow.Clip != null)
+                {
+                    // Move the item below to the top, which effectively moves current item down
+                    clipHistory.MoveToTop(itemBelow.Clip);
+
+                    // Refresh the list and maintain selection
+                    RefreshList();
+                    if (currentIndex < resultsListBox.Items.Count)
+                    {
+                        resultsListBox.SelectedIndex = currentIndex;
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Handles the Edit button click to edit text clips
+        /// </summary>
+        private void EditButton_Click(object sender, EventArgs e)
+        {
+            if (resultsListBox.SelectedItem == null)
+            {
+                return;
+            }
+
+            ClipListItem selectedItem = resultsListBox.SelectedItem as ClipListItem;
+            if (selectedItem == null || selectedItem.Clip == null || 
+                selectedItem.Clip.ContentType != ClipContentType.Text)
+            {
+                return;
+            }
+
+            // Show edit dialog
+            string currentText = selectedItem.Clip.TextContent ?? string.Empty;
+            string newText = ShowEditDialog(currentText);
+
+            if (newText != null && newText != currentText)
+            {
+                // Update the clip text
+                bool success = clipHistory.UpdateClipText(selectedItem.Clip, newText);
+                
+                if (success)
+                {
+                    // Refresh the list and maintain selection
+                    int selectedIndex = resultsListBox.SelectedIndex;
+                    RefreshList();
+                    if (selectedIndex < resultsListBox.Items.Count)
+                    {
+                        resultsListBox.SelectedIndex = selectedIndex;
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Handles the Remove button click to delete clips
+        /// </summary>
+        private void RemoveButton_Click(object sender, EventArgs e)
+        {
+            if (resultsListBox.SelectedItem == null)
+            {
+                return;
+            }
+
+            ClipListItem selectedItem = resultsListBox.SelectedItem as ClipListItem;
+            if (selectedItem == null || selectedItem.Clip == null)
+            {
+                return;
+            }
+
+            DialogResult result = MessageBox.Show(
+                "Are you sure you want to remove this clip?",
+                "Remove Clip",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question
+            );
+
+            if (result == DialogResult.Yes)
+            {
+                int selectedIndex = resultsListBox.SelectedIndex;
+                bool success = clipHistory.RemoveClip(selectedItem.Clip);
+                
+                if (success)
+                {
+                    // Refresh the list and try to maintain a nearby selection
+                    RefreshList();
+                    if (resultsListBox.Items.Count > 0)
+                    {
+                        if (selectedIndex >= resultsListBox.Items.Count)
+                        {
+                            selectedIndex = resultsListBox.Items.Count - 1;
+                        }
+                        resultsListBox.SelectedIndex = selectedIndex;
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Shows a dialog to edit text content
+        /// </summary>
+        /// <param name="currentText">The current text to edit</param>
+        /// <returns>The edited text, or null if cancelled</returns>
+        private string ShowEditDialog(string currentText)
+        {
+            Form editForm = new Form();
+            editForm.Text = "Edit Clip Text";
+            editForm.Width = 500;
+            editForm.Height = 300;
+            editForm.StartPosition = FormStartPosition.CenterParent;
+            editForm.FormBorderStyle = FormBorderStyle.FixedDialog;
+            editForm.MaximizeBox = false;
+            editForm.MinimizeBox = false;
+
+            TextBox editTextBox = new TextBox();
+            editTextBox.Multiline = true;
+            editTextBox.ScrollBars = ScrollBars.Vertical;
+            editTextBox.Location = new Point(10, 10);
+            editTextBox.Width = 460;
+            editTextBox.Height = 200;
+            editTextBox.Text = currentText;
+            editForm.Controls.Add(editTextBox);
+
+            Button okButton = new Button();
+            okButton.Text = "OK";
+            okButton.DialogResult = DialogResult.OK;
+            okButton.Location = new Point(310, 220);
+            okButton.Width = 75;
+            editForm.Controls.Add(okButton);
+
+            Button cancelButton = new Button();
+            cancelButton.Text = "Cancel";
+            cancelButton.DialogResult = DialogResult.Cancel;
+            cancelButton.Location = new Point(395, 220);
+            cancelButton.Width = 75;
+            editForm.Controls.Add(cancelButton);
+
+            editForm.AcceptButton = okButton;
+            editForm.CancelButton = cancelButton;
+
+            DialogResult result = editForm.ShowDialog(this);
+            
+            if (result == DialogResult.OK)
+            {
+                return editTextBox.Text;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Refreshes the list based on current search text
+        /// </summary>
+        private void RefreshList()
+        {
+            string searchText = searchTextBox.Text;
+            if (string.IsNullOrEmpty(searchText))
+            {
+                LoadAllClips();
+            }
+            else
+            {
+                var filteredClips = clipHistory.SearchClips(searchText);
+                PopulateResults(filteredClips);
             }
         }
 
