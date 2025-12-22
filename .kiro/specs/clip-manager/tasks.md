@@ -206,7 +206,7 @@
   - When app end save clipboard history from ./data/history.xml
   - Save cliboard history every 10 changes
 
-- [ ] 18. Show last x items in Systray context menu
+- [x] 18. Show last x items in Systray context menu
 
   - Add and option to configure the max last items to show in context menu
   - Show last x items in clipboard history in Systray context menu

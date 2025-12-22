@@ -10,6 +10,7 @@ namespace ClipManager.Models
         public int MaxClipCount { get; set; }
         public bool IgnoreText { get; set; }
         public bool IgnoreBitmap { get; set; }
+        public int MaxTrayMenuItems { get; set; }
         public HotkeyConfig ShowClipsHotkey { get; set; }
         public HotkeyConfig SearchHotkey { get; set; }
         public HotkeyConfig OnlineSearchHotkey { get; set; }
@@ -22,6 +23,7 @@ namespace ClipManager.Models
             MaxClipCount = 25;
             IgnoreText = false;
             IgnoreBitmap = false;
+            MaxTrayMenuItems = 15;
             
             // Default hotkeys: Ctrl+Shift+V, Ctrl+Shift+F, Ctrl+Shift+S
             ShowClipsHotkey = new HotkeyConfig(Keys.V, KeyModifiers.Control | KeyModifiers.Shift);

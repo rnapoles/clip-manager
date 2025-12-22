@@ -17,6 +17,8 @@ namespace ClipManager
         // UI Controls
         private Label lblMaxClipCount;
         private NumericUpDown numMaxClipCount;
+        private Label lblMaxTrayMenuItems;
+        private NumericUpDown numMaxTrayMenuItems;
         private CheckBox chkIgnoreText;
         private CheckBox chkIgnoreBitmap;
         private Button btnSave;
@@ -35,6 +37,7 @@ namespace ClipManager
             this.config = new Configuration
             {
                 MaxClipCount = currentConfig.MaxClipCount,
+                MaxTrayMenuItems = currentConfig.MaxTrayMenuItems,
                 IgnoreText = currentConfig.IgnoreText,
                 IgnoreBitmap = currentConfig.IgnoreBitmap,
                 ShowClipsHotkey = currentConfig.ShowClipsHotkey,
@@ -61,13 +64,13 @@ namespace ClipManager
             this.MinimizeBox = false;
             this.StartPosition = FormStartPosition.CenterScreen;
             this.Width = 400;
-            this.Height = 300;
+            this.Height = 340;
 
             // Clip Settings Group
             grpClipSettings = new GroupBox();
             grpClipSettings.Text = "Clip History Settings";
             grpClipSettings.Location = new Point(10, 10);
-            grpClipSettings.Size = new Size(360, 80);
+            grpClipSettings.Size = new Size(360, 120);
 
             // Max Clip Count Label
             lblMaxClipCount = new Label();
@@ -85,12 +88,28 @@ namespace ClipManager
             numMaxClipCount.Value = 25;
             grpClipSettings.Controls.Add(numMaxClipCount);
 
+            // Max Tray Menu Items Label
+            lblMaxTrayMenuItems = new Label();
+            lblMaxTrayMenuItems.Text = "Max Tray Menu Items:";
+            lblMaxTrayMenuItems.Location = new Point(10, 60);
+            lblMaxTrayMenuItems.Size = new Size(150, 20);
+            grpClipSettings.Controls.Add(lblMaxTrayMenuItems);
+
+            // Max Tray Menu Items NumericUpDown
+            numMaxTrayMenuItems = new NumericUpDown();
+            numMaxTrayMenuItems.Location = new Point(170, 58);
+            numMaxTrayMenuItems.Size = new Size(80, 20);
+            numMaxTrayMenuItems.Minimum = 1;
+            numMaxTrayMenuItems.Maximum = 50;
+            numMaxTrayMenuItems.Value = 15;
+            grpClipSettings.Controls.Add(numMaxTrayMenuItems);
+
             this.Controls.Add(grpClipSettings);
 
             // Filter Settings Group
             grpFilterSettings = new GroupBox();
             grpFilterSettings.Text = "Content Filters";
-            grpFilterSettings.Location = new Point(10, 100);
+            grpFilterSettings.Location = new Point(10, 140);
             grpFilterSettings.Size = new Size(360, 90);
 
             // Ignore Text CheckBox
@@ -112,7 +131,7 @@ namespace ClipManager
             // Save Button
             btnSave = new Button();
             btnSave.Text = "Save";
-            btnSave.Location = new Point(200, 210);
+            btnSave.Location = new Point(200, 250);
             btnSave.Size = new Size(80, 30);
             btnSave.Click += BtnSave_Click;
             this.Controls.Add(btnSave);
@@ -120,7 +139,7 @@ namespace ClipManager
             // Cancel Button
             btnCancel = new Button();
             btnCancel.Text = "Cancel";
-            btnCancel.Location = new Point(290, 210);
+            btnCancel.Location = new Point(290, 250);
             btnCancel.Size = new Size(80, 30);
             btnCancel.Click += BtnCancel_Click;
             this.Controls.Add(btnCancel);
@@ -136,6 +155,7 @@ namespace ClipManager
         private void LoadConfigurationValues()
         {
             numMaxClipCount.Value = config.MaxClipCount;
+            numMaxTrayMenuItems.Value = config.MaxTrayMenuItems;
             chkIgnoreText.Checked = config.IgnoreText;
             chkIgnoreBitmap.Checked = config.IgnoreBitmap;
         }
@@ -151,6 +171,18 @@ namespace ClipManager
             {
                 MessageBox.Show(
                     "Maximum clip count must be between 1 and 100.",
+                    "Validation Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+                return false;
+            }
+
+            // Validate max tray menu items is within range
+            if (numMaxTrayMenuItems.Value < 1 || numMaxTrayMenuItems.Value > 50)
+            {
+                MessageBox.Show(
+                    "Maximum tray menu items must be between 1 and 50.",
                     "Validation Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -191,6 +223,7 @@ namespace ClipManager
             // Update configuration object
             int oldMaxClipCount = config.MaxClipCount;
             config.MaxClipCount = (int)numMaxClipCount.Value;
+            config.MaxTrayMenuItems = (int)numMaxTrayMenuItems.Value;
             config.IgnoreText = chkIgnoreText.Checked;
             config.IgnoreBitmap = chkIgnoreBitmap.Checked;
 

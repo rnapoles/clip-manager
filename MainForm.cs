@@ -61,27 +61,8 @@ namespace ClipManager
             // Wire up event handlers
             trayIcon.MouseClick += TrayIcon_MouseClick;
 
-            // Create the context menu
+            // Create the context menu (will be rebuilt dynamically)
             trayMenu = new ContextMenuStrip();
-            
-            // Add menu items
-            ToolStripMenuItem configItem = new ToolStripMenuItem("Configuration");
-            configItem.Click += ConfigItem_Click;
-            trayMenu.Items.Add(configItem);
-
-            ToolStripMenuItem saveClipSetItem = new ToolStripMenuItem("Save Clip Set");
-            saveClipSetItem.Click += SaveClipSetItem_Click;
-            trayMenu.Items.Add(saveClipSetItem);
-
-            ToolStripMenuItem loadClipSetItem = new ToolStripMenuItem("Load Clip Set");
-            loadClipSetItem.Click += LoadClipSetItem_Click;
-            trayMenu.Items.Add(loadClipSetItem);
-
-            trayMenu.Items.Add(new ToolStripSeparator());
-
-            ToolStripMenuItem exitItem = new ToolStripMenuItem("Exit");
-            exitItem.Click += ExitItem_Click;
-            trayMenu.Items.Add(exitItem);
         }
 
         /// <summary>
@@ -237,9 +218,64 @@ namespace ClipManager
             }
             else if (e.Button == MouseButtons.Right)
             {
-                // Right click - show context menu
-                trayMenu.Show(Cursor.Position);
+                // Right click - show context menu with clips
+                BuildAndShowContextMenu();
             }
+        }
+
+        /// <summary>
+        /// Builds and shows the context menu with recent clips
+        /// </summary>
+        private void BuildAndShowContextMenu()
+        {
+            // Clear existing items
+            trayMenu.Items.Clear();
+
+            // Add recent clips at the top
+            var clips = clipHistory.GetClips();
+            int maxItems = Math.Min(clips.Count, config.MaxTrayMenuItems);
+
+            if (maxItems > 0)
+            {
+                for (int i = 0; i < maxItems; i++)
+                {
+                    ClipItem clip = clips[i];
+                    string preview = clip.GetPreview(50);
+                    
+                    ToolStripMenuItem clipItem = new ToolStripMenuItem(preview);
+                    
+                    // Capture the clip in a closure for the click handler
+                    ClipItem capturedClip = clip;
+                    clipItem.Click += (s, e) => OnClipSelected(capturedClip);
+                    
+                    trayMenu.Items.Add(clipItem);
+                }
+
+                // Add separator after clips
+                trayMenu.Items.Add(new ToolStripSeparator());
+            }
+
+            // Add standard menu items
+            ToolStripMenuItem configItem = new ToolStripMenuItem("Configuration");
+            configItem.Click += ConfigItem_Click;
+            trayMenu.Items.Add(configItem);
+
+            ToolStripMenuItem saveClipSetItem = new ToolStripMenuItem("Save Clip Set");
+            saveClipSetItem.Click += SaveClipSetItem_Click;
+            trayMenu.Items.Add(saveClipSetItem);
+
+            ToolStripMenuItem loadClipSetItem = new ToolStripMenuItem("Load Clip Set");
+            loadClipSetItem.Click += LoadClipSetItem_Click;
+            trayMenu.Items.Add(loadClipSetItem);
+
+            trayMenu.Items.Add(new ToolStripSeparator());
+
+            ToolStripMenuItem exitItem = new ToolStripMenuItem("Exit");
+            exitItem.Click += ExitItem_Click;
+            trayMenu.Items.Add(exitItem);
+
+            // Show the menu at cursor position
+            trayMenu.Show(Cursor.Position);
         }
 
         /// <summary>
@@ -260,8 +296,8 @@ namespace ClipManager
             }
             else
             {
-                // Limit to most recent 15 clips for usability
-                int displayCount = Math.Min(clips.Count, 15);
+                // Use configured max tray menu items
+                int displayCount = Math.Min(clips.Count, config.MaxTrayMenuItems);
                 
                 for (int i = 0; i < displayCount; i++)
                 {
