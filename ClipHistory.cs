@@ -37,7 +37,7 @@ namespace ClipManager
 
         /// <summary>
         /// Adds a clip to the history, enforcing the maximum clip count by removing oldest items
-        /// Prevents duplicate clips from being added
+        /// Prevents duplicate clips from being added - if duplicate exists, moves it to top
         /// </summary>
         /// <param name="item">The clip item to add</param>
         public void AddClip(ClipItem item)
@@ -47,17 +47,29 @@ namespace ClipManager
                 throw new ArgumentNullException("item");
             }
 
-            // Check for duplicates - if the most recent clip is identical, don't add
-            if (_clips.Count > 0)
+            // Check for duplicates across entire history
+            for (int i = 0; i < _clips.Count; i++)
             {
-                ClipItem mostRecent = _clips[_clips.Count - 1];
-                if (IsDuplicate(mostRecent, item))
+                if (IsDuplicate(_clips[i], item))
                 {
-                    // Don't add duplicate
+                    // Found duplicate - move it to the top (most recent position)
+                    ClipItem existingClip = _clips[i];
+                    _clips.RemoveAt(i);
+                    _clips.Add(existingClip);
+                    
+                    // Track changes for auto-save
+                    _changesSinceLastSave++;
+                    if (_changesSinceLastSave >= 10)
+                    {
+                        _changesSinceLastSave = 0;
+                        OnAutoSaveRequested();
+                    }
+                    
                     return;
                 }
             }
 
+            // No duplicate found - add new clip
             // Remove oldest items if we're at capacity
             while (_clips.Count >= _maxClipCount)
             {
