@@ -14,6 +14,7 @@ namespace ClipManager
     {
         private NotifyIcon trayIcon;
         private ContextMenuStrip trayMenu;
+        private ContextMenuStrip currentClipMenu;
         private ClipboardMonitor clipboardMonitor;
         private ClipHistory clipHistory;
         private ConfigurationManager configManager;
@@ -21,6 +22,7 @@ namespace ClipManager
         private HotkeyManager hotkeyManager;
         private ClipboardWriter clipboardWriter;
         private ClipSetManager clipSetManager;
+        private Timer menuCloseTimer;
         
         private static readonly string HistoryFilePath = Path.Combine("data", "history.xml");
 
@@ -63,6 +65,82 @@ namespace ClipManager
 
             // Create the context menu (will be rebuilt dynamically)
             trayMenu = new ContextMenuStrip();
+            
+            // Configure menu to close when clicking outside
+            trayMenu.AutoClose = true;
+            
+            // Add opened/closed event handlers to manage timer
+            trayMenu.Opened += (s, e) => StartMenuCloseMonitoring();
+            trayMenu.Closed += (s, e) => StopMenuCloseMonitoring();
+            
+            // Create timer for monitoring menu focus
+            menuCloseTimer = new Timer();
+            menuCloseTimer.Interval = 100; // Check every 100ms
+            menuCloseTimer.Tick += MenuCloseTimer_Tick;
+        }
+
+        /// <summary>
+        /// Starts monitoring for menu close conditions
+        /// </summary>
+        private void StartMenuCloseMonitoring()
+        {
+            menuCloseTimer.Start();
+        }
+
+        /// <summary>
+        /// Stops monitoring for menu close conditions
+        /// </summary>
+        private void StopMenuCloseMonitoring()
+        {
+            menuCloseTimer.Stop();
+        }
+
+        /// <summary>
+        /// Timer tick handler to check if menu should be closed
+        /// </summary>
+        private void MenuCloseTimer_Tick(object sender, EventArgs e)
+        {
+            // Check if tray menu is visible
+            if (trayMenu != null && trayMenu.Visible)
+            {
+                // Get current mouse position
+                Point mousePos = Control.MousePosition;
+                
+                // Get menu bounds
+                Rectangle menuBounds = new Rectangle(trayMenu.Location, trayMenu.Size);
+                
+                // Check if mouse is outside menu and a mouse button is pressed
+                if (!menuBounds.Contains(mousePos))
+                {
+                    // Check if left or right mouse button is pressed
+                    if (Control.MouseButtons == MouseButtons.Left || 
+                        Control.MouseButtons == MouseButtons.Right)
+                    {
+                        trayMenu.Close();
+                    }
+                }
+            }
+            
+            // Check if clip menu is visible
+            if (currentClipMenu != null && currentClipMenu.Visible)
+            {
+                // Get current mouse position
+                Point mousePos = Control.MousePosition;
+                
+                // Get menu bounds
+                Rectangle menuBounds = new Rectangle(currentClipMenu.Location, currentClipMenu.Size);
+                
+                // Check if mouse is outside menu and a mouse button is pressed
+                if (!menuBounds.Contains(mousePos))
+                {
+                    // Check if left or right mouse button is pressed
+                    if (Control.MouseButtons == MouseButtons.Left || 
+                        Control.MouseButtons == MouseButtons.Right)
+                    {
+                        currentClipMenu.Close();
+                    }
+                }
+            }
         }
 
         /// <summary>
@@ -231,7 +309,32 @@ namespace ClipManager
             // Clear existing items
             trayMenu.Items.Clear();
 
-            // Add recent clips at the top
+            // Try to get current clipboard content
+            ClipItem currentClipboard = null;
+            try
+            {
+                currentClipboard = clipboardMonitor.GetClipboardContent();
+            }
+            catch
+            {
+                // Ignore clipboard access errors
+            }
+
+            // Add current clipboard as first item if available
+            if (currentClipboard != null)
+            {
+                string preview = "📋 " + currentClipboard.GetPreview(45); // Add clipboard icon
+                ToolStripMenuItem currentItem = new ToolStripMenuItem(preview);
+                currentItem.Font = new Font(currentItem.Font, FontStyle.Bold); // Make it bold
+                
+                ClipItem capturedClip = currentClipboard;
+                currentItem.Click += (s, e) => OnClipSelected(capturedClip);
+                
+                trayMenu.Items.Add(currentItem);
+                trayMenu.Items.Add(new ToolStripSeparator());
+            }
+
+            // Add recent clips
             var clips = clipHistory.GetClips();
             int maxItems = Math.Min(clips.Count, config.MaxTrayMenuItems);
 
@@ -246,7 +349,7 @@ namespace ClipManager
                     
                     // Capture the clip in a closure for the click handler
                     ClipItem capturedClip = clip;
-                    clipItem.Click += (s, e) => OnClipSelected(capturedClip);
+                    clipItem.Click += (s, e) => OnClipSelectedAndMoveToTop(capturedClip);
                     
                     trayMenu.Items.Add(clipItem);
                 }
@@ -283,8 +386,47 @@ namespace ClipManager
         /// </summary>
         private void ShowClipList()
         {
+            // Close any existing clip menu
+            if (currentClipMenu != null && currentClipMenu.Visible)
+            {
+                currentClipMenu.Close();
+                currentClipMenu.Dispose();
+            }
+
             // Create a temporary context menu for clips
-            ContextMenuStrip clipMenu = new ContextMenuStrip();
+            currentClipMenu = new ContextMenuStrip();
+            
+            // Configure menu to close when clicking outside
+            currentClipMenu.AutoClose = true;
+            
+            // Add opened/closed event handlers to manage timer
+            currentClipMenu.Opened += (s, e) => StartMenuCloseMonitoring();
+            currentClipMenu.Closed += (s, e) => StopMenuCloseMonitoring();
+
+            // Try to get current clipboard content
+            ClipItem currentClipboard = null;
+            try
+            {
+                currentClipboard = clipboardMonitor.GetClipboardContent();
+            }
+            catch
+            {
+                // Ignore clipboard access errors
+            }
+
+            // Add current clipboard as first item if available
+            if (currentClipboard != null)
+            {
+                string preview = "📋 " + currentClipboard.GetPreview(45); // Add clipboard icon
+                ToolStripMenuItem currentItem = new ToolStripMenuItem(preview);
+                currentItem.Font = new Font(currentItem.Font, FontStyle.Bold); // Make it bold
+                
+                ClipItem capturedClip = currentClipboard;
+                currentItem.Click += (s, e) => OnClipSelected(capturedClip);
+                
+                currentClipMenu.Items.Add(currentItem);
+                currentClipMenu.Items.Add(new ToolStripSeparator());
+            }
 
             var clips = clipHistory.GetClips();
             
@@ -292,7 +434,7 @@ namespace ClipManager
             {
                 ToolStripMenuItem emptyItem = new ToolStripMenuItem("No clips available");
                 emptyItem.Enabled = false;
-                clipMenu.Items.Add(emptyItem);
+                currentClipMenu.Items.Add(emptyItem);
             }
             else
             {
@@ -308,14 +450,14 @@ namespace ClipManager
                     
                     // Capture the clip in a closure for the click handler
                     ClipItem capturedClip = clip;
-                    clipItem.Click += (s, e) => OnClipSelected(capturedClip);
+                    clipItem.Click += (s, e) => OnClipSelectedAndMoveToTop(capturedClip);
                     
-                    clipMenu.Items.Add(clipItem);
+                    currentClipMenu.Items.Add(clipItem);
                 }
             }
 
             // Show the menu at cursor position
-            clipMenu.Show(Cursor.Position);
+            currentClipMenu.Show(Cursor.Position);
         }
 
         /// <summary>
@@ -328,6 +470,32 @@ namespace ClipManager
                 bool success = clipboardWriter.WriteToClipboard(clip);
                 
                 if (!success)
+                {
+                    MessageBox.Show(
+                        "Failed to write clip to clipboard. The clipboard may be locked by another application.",
+                        "ClipManager",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning
+                    );
+                }
+            }
+        }
+
+        /// <summary>
+        /// Handles clip selection from the menu and moves it to the top of history
+        /// </summary>
+        private void OnClipSelectedAndMoveToTop(ClipItem clip)
+        {
+            if (clip != null)
+            {
+                bool success = clipboardWriter.WriteToClipboard(clip);
+                
+                if (success)
+                {
+                    // Move the clip to the top of history by removing and re-adding it
+                    clipHistory.MoveToTop(clip);
+                }
+                else
                 {
                     MessageBox.Show(
                         "Failed to write clip to clipboard. The clipboard may be locked by another application.",
@@ -638,6 +806,13 @@ namespace ClipManager
         /// </summary>
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
+            // Stop and dispose timer
+            if (menuCloseTimer != null)
+            {
+                menuCloseTimer.Stop();
+                menuCloseTimer.Dispose();
+            }
+
             // Auto-save history before exit
             AutoSaveHistory();
             

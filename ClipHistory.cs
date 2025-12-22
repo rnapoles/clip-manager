@@ -37,6 +37,7 @@ namespace ClipManager
 
         /// <summary>
         /// Adds a clip to the history, enforcing the maximum clip count by removing oldest items
+        /// Prevents duplicate clips from being added
         /// </summary>
         /// <param name="item">The clip item to add</param>
         public void AddClip(ClipItem item)
@@ -44,6 +45,17 @@ namespace ClipManager
             if (item == null)
             {
                 throw new ArgumentNullException("item");
+            }
+
+            // Check for duplicates - if the most recent clip is identical, don't add
+            if (_clips.Count > 0)
+            {
+                ClipItem mostRecent = _clips[_clips.Count - 1];
+                if (IsDuplicate(mostRecent, item))
+                {
+                    // Don't add duplicate
+                    return;
+                }
             }
 
             // Remove oldest items if we're at capacity
@@ -61,6 +73,68 @@ namespace ClipManager
                 _changesSinceLastSave = 0;
                 OnAutoSaveRequested();
             }
+        }
+
+        /// <summary>
+        /// Checks if two clip items are duplicates
+        /// </summary>
+        /// <param name="clip1">First clip item</param>
+        /// <param name="clip2">Second clip item</param>
+        /// <returns>True if clips are duplicates, false otherwise</returns>
+        private bool IsDuplicate(ClipItem clip1, ClipItem clip2)
+        {
+            // Different content types are never duplicates
+            if (clip1.ContentType != clip2.ContentType)
+            {
+                return false;
+            }
+
+            if (clip1.ContentType == ClipContentType.Text)
+            {
+                // Compare text content
+                return string.Equals(clip1.TextContent, clip2.TextContent, StringComparison.Ordinal);
+            }
+            else if (clip1.ContentType == ClipContentType.Bitmap)
+            {
+                // Compare bitmap byte arrays
+                return AreBitmapsEqual(clip1.BitmapContent, clip2.BitmapContent);
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Compares two byte arrays for equality
+        /// </summary>
+        /// <param name="array1">First byte array</param>
+        /// <param name="array2">Second byte array</param>
+        /// <returns>True if arrays are equal, false otherwise</returns>
+        private bool AreBitmapsEqual(byte[] array1, byte[] array2)
+        {
+            if (array1 == null && array2 == null)
+            {
+                return true;
+            }
+
+            if (array1 == null || array2 == null)
+            {
+                return false;
+            }
+
+            if (array1.Length != array2.Length)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < array1.Length; i++)
+            {
+                if (array1[i] != array2[i])
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         /// <summary>
@@ -172,6 +246,45 @@ namespace ClipManager
         public void ResetAutoSaveCounter()
         {
             _changesSinceLastSave = 0;
+        }
+
+        /// <summary>
+        /// Moves a clip to the top of the history (most recent position)
+        /// </summary>
+        /// <param name="clip">The clip to move to the top</param>
+        public void MoveToTop(ClipItem clip)
+        {
+            if (clip == null)
+            {
+                return;
+            }
+
+            // Find the clip in the list by comparing content
+            int index = -1;
+            for (int i = 0; i < _clips.Count; i++)
+            {
+                if (IsDuplicate(_clips[i], clip))
+                {
+                    index = i;
+                    break;
+                }
+            }
+
+            // If found, remove it and add it to the end (most recent position)
+            if (index >= 0)
+            {
+                ClipItem existingClip = _clips[index];
+                _clips.RemoveAt(index);
+                _clips.Add(existingClip);
+                
+                // Track changes for auto-save
+                _changesSinceLastSave++;
+                if (_changesSinceLastSave >= 10)
+                {
+                    _changesSinceLastSave = 0;
+                    OnAutoSaveRequested();
+                }
+            }
         }
 
         /// <summary>
