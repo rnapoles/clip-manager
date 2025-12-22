@@ -480,6 +480,31 @@ namespace ClipManager
         }
 
         /// <summary>
+        /// Removes multiple clips from the history
+        /// </summary>
+        /// <param name="clips">The clips to remove</param>
+        /// <returns>The number of clips successfully removed</returns>
+        public int RemoveClips(System.Collections.Generic.List<ClipItem> clips)
+        {
+            if (clips == null || clips.Count == 0)
+            {
+                return 0;
+            }
+
+            int removedCount = 0;
+            
+            foreach (var clip in clips)
+            {
+                if (RemoveClip(clip))
+                {
+                    removedCount++;
+                }
+            }
+            
+            return removedCount;
+        }
+
+        /// <summary>
         /// Updates the text content of a specific clip
         /// </summary>
         /// <param name="clip">The clip to update</param>

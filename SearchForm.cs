@@ -94,6 +94,7 @@ namespace ClipManager
             resultsListBox.Location = new Point(10, 70);
             resultsListBox.Width = 460;
             resultsListBox.Height = 320;
+            resultsListBox.SelectionMode = SelectionMode.MultiExtended; // Enable multi-selection
             resultsListBox.DoubleClick += ResultsListBox_DoubleClick;
             resultsListBox.KeyDown += ResultsListBox_KeyDown;
             resultsListBox.SelectedIndexChanged += ResultsListBox_SelectedIndexChanged;
@@ -269,22 +270,40 @@ namespace ClipManager
         /// </summary>
         private void ResultsListBox_SelectedIndexChanged(object sender, EventArgs e)
         {
-            bool hasSelection = resultsListBox.SelectedItem != null;
+            int selectedCount = resultsListBox.SelectedItems.Count;
+            bool hasSelection = selectedCount > 0;
+            bool hasSingleSelection = selectedCount == 1;
+            
             ClipListItem selectedItem = resultsListBox.SelectedItem as ClipListItem;
-            bool isTextClip = hasSelection && selectedItem != null && 
+            bool isTextClip = hasSingleSelection && selectedItem != null && 
                              selectedItem.Clip != null && 
                              selectedItem.Clip.ContentType == ClipContentType.Text;
 
             // Enable/disable buttons based on selection
-            bool isAtTop = resultsListBox.SelectedIndex == 0;
-            bool isAtBottom = resultsListBox.SelectedIndex == resultsListBox.Items.Count - 1;
+            bool isAtTop = hasSingleSelection && resultsListBox.SelectedIndex == 0;
+            bool isAtBottom = hasSingleSelection && resultsListBox.SelectedIndex == resultsListBox.Items.Count - 1;
             
-            moveToTopButton.Enabled = hasSelection && !isAtTop;
-            moveUpButton.Enabled = hasSelection && !isAtTop;
-            moveDownButton.Enabled = hasSelection && !isAtBottom;
-            moveToBottomButton.Enabled = hasSelection && !isAtBottom;
+            // Movement buttons only work with single selection
+            moveToTopButton.Enabled = hasSingleSelection && !isAtTop;
+            moveUpButton.Enabled = hasSingleSelection && !isAtTop;
+            moveDownButton.Enabled = hasSingleSelection && !isAtBottom;
+            moveToBottomButton.Enabled = hasSingleSelection && !isAtBottom;
+            
+            // Edit only works with single text clip
             editButton.Enabled = isTextClip;
+            
+            // Remove works with single or multiple selection
             removeButton.Enabled = hasSelection;
+            
+            // Update button text to show count
+            if (selectedCount > 1)
+            {
+                removeButton.Text = "Remove (" + selectedCount + ")";
+            }
+            else
+            {
+                removeButton.Text = "Remove";
+            }
         }
 
         /// <summary>
@@ -468,45 +487,71 @@ namespace ClipManager
         }
 
         /// <summary>
-        /// Handles the Remove button click to delete clips
+        /// Handles the Remove button click to delete clips (supports multiple selection)
         /// </summary>
         private void RemoveButton_Click(object sender, EventArgs e)
         {
-            if (resultsListBox.SelectedItem == null)
+            if (resultsListBox.SelectedItems.Count == 0)
             {
                 return;
             }
 
-            ClipListItem selectedItem = resultsListBox.SelectedItem as ClipListItem;
-            if (selectedItem == null || selectedItem.Clip == null)
+            int selectedCount = resultsListBox.SelectedItems.Count;
+            string message;
+            
+            if (selectedCount == 1)
             {
-                return;
+                message = "Are you sure you want to remove this clip?";
+            }
+            else
+            {
+                message = "Are you sure you want to remove " + selectedCount + " clips?";
             }
 
             DialogResult result = MessageBox.Show(
-                "Are you sure you want to remove this clip?",
-                "Remove Clip",
+                message,
+                "Remove Clip" + (selectedCount > 1 ? "s" : ""),
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question
             );
 
             if (result == DialogResult.Yes)
             {
-                int selectedIndex = resultsListBox.SelectedIndex;
-                bool success = clipHistory.RemoveClip(selectedItem.Clip);
+                // Collect all selected clips to remove
+                System.Collections.Generic.List<ClipItem> clipsToRemove = 
+                    new System.Collections.Generic.List<ClipItem>();
                 
-                if (success)
+                foreach (object item in resultsListBox.SelectedItems)
                 {
-                    // Refresh the list and try to maintain a nearby selection
-                    RefreshList();
-                    if (resultsListBox.Items.Count > 0)
+                    ClipListItem clipListItem = item as ClipListItem;
+                    if (clipListItem != null && clipListItem.Clip != null)
                     {
-                        if (selectedIndex >= resultsListBox.Items.Count)
-                        {
-                            selectedIndex = resultsListBox.Items.Count - 1;
-                        }
-                        resultsListBox.SelectedIndex = selectedIndex;
+                        clipsToRemove.Add(clipListItem.Clip);
                     }
+                }
+                
+                // Remove all selected clips
+                int removedCount = 0;
+                foreach (ClipItem clip in clipsToRemove)
+                {
+                    if (clipHistory.RemoveClip(clip))
+                    {
+                        removedCount++;
+                    }
+                }
+                
+                // Refresh the list
+                RefreshList();
+                
+                // Show result if multiple items
+                if (selectedCount > 1)
+                {
+                    MessageBox.Show(
+                        "Removed " + removedCount + " of " + selectedCount + " clips.",
+                        "Remove Complete",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information
+                    );
                 }
             }
         }
