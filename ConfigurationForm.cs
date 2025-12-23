@@ -70,16 +70,16 @@ namespace ClipManager
         /// </summary>
         private void InitializeComponents()
         {
-            // Form settings - classic Windows dialog style
+            // Form settings - compact size like original ClipX
             this.Text = "ClipX - Configuration";
             this.FormBorderStyle = FormBorderStyle.Sizable;
             this.MaximizeBox = true;
             this.MinimizeBox = true;
             this.StartPosition = FormStartPosition.CenterScreen;
-            this.Width = 1024;
-            this.Height = 600;
+            this.Width = 550;
+            this.Height = 320;
             this.BackColor = Color.FromArgb(240, 240, 240);
-            this.MinimumSize = new Size(800, 500);
+            this.MinimumSize = new Size(500, 280);
 
             // Initialize tab control and panels
             InitializeTabControl();
@@ -103,18 +103,18 @@ namespace ClipManager
         /// </summary>
         private void InitializeTabControl()
         {
-            // Create GroupBox container for tab list - classic Windows style
+            // Create GroupBox container for tab list - compact size
             GroupBox tabGroupBox = new GroupBox();
-            tabGroupBox.Location = new Point(20, 60);
-            tabGroupBox.Size = new Size(280, 420);
+            tabGroupBox.Location = new Point(8, 8);
+            tabGroupBox.Size = new Size(110, 210);
             tabGroupBox.Text = "";
             this.Controls.Add(tabGroupBox);
             
-            // Create ListBox for tab navigation - classic style with border
+            // Create ListBox for tab navigation - compact
             tabListBox = new ListBox();
-            tabListBox.Location = new Point(10, 15);
-            tabListBox.Size = new Size(260, 395);
-            tabListBox.Font = new Font("Tahoma", 9F, FontStyle.Regular);
+            tabListBox.Location = new Point(5, 10);
+            tabListBox.Size = new Size(100, 195);
+            tabListBox.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
             tabListBox.BorderStyle = BorderStyle.FixedSingle;
             tabListBox.BackColor = SystemColors.Window;
             tabListBox.Items.Add("General");
@@ -123,21 +123,21 @@ namespace ClipManager
             tabListBox.Items.Add("Plugins");
             tabListBox.SelectedIndexChanged += TabListBox_SelectedIndexChanged;
             tabListBox.DrawMode = DrawMode.OwnerDrawFixed;
-            tabListBox.ItemHeight = 32;
+            tabListBox.ItemHeight = 20;
             tabListBox.DrawItem += TabListBox_DrawItem;
             tabGroupBox.Controls.Add(tabListBox);
             
-            // Create GroupBox container for content panels
+            // Create GroupBox container for content panels - compact
             GroupBox contentGroupBox = new GroupBox();
-            contentGroupBox.Location = new Point(320, 60);
-            contentGroupBox.Size = new Size(680, 420);
+            contentGroupBox.Location = new Point(125, 8);
+            contentGroupBox.Size = new Size(410, 210);
             contentGroupBox.Text = "";
             this.Controls.Add(contentGroupBox);
             
-            // Create panel for General tab - classic style
+            // Create panel for General tab - compact
             panelGeneral = new Panel();
-            panelGeneral.Location = new Point(10, 15);
-            panelGeneral.Size = new Size(660, 395);
+            panelGeneral.Location = new Point(8, 12);
+            panelGeneral.Size = new Size(395, 192);
             panelGeneral.BackColor = SystemColors.Control;
             panelGeneral.Visible = false;
             panelGeneral.AutoScroll = true;
@@ -145,8 +145,8 @@ namespace ClipManager
             
             // Create panel for Hotkeys tab
             panelHotkeys = new Panel();
-            panelHotkeys.Location = new Point(10, 15);
-            panelHotkeys.Size = new Size(660, 395);
+            panelHotkeys.Location = new Point(8, 12);
+            panelHotkeys.Size = new Size(395, 192);
             panelHotkeys.BackColor = SystemColors.Control;
             panelHotkeys.Visible = false;
             panelHotkeys.AutoScroll = true;
@@ -154,8 +154,8 @@ namespace ClipManager
             
             // Create panel for Popup tab
             panelPopup = new Panel();
-            panelPopup.Location = new Point(10, 15);
-            panelPopup.Size = new Size(660, 395);
+            panelPopup.Location = new Point(8, 12);
+            panelPopup.Size = new Size(395, 192);
             panelPopup.BackColor = SystemColors.Control;
             panelPopup.Visible = false;
             panelPopup.AutoScroll = true;
@@ -163,8 +163,8 @@ namespace ClipManager
             
             // Create panel for Plugins tab
             panelPlugins = new Panel();
-            panelPlugins.Location = new Point(10, 15);
-            panelPlugins.Size = new Size(660, 395);
+            panelPlugins.Location = new Point(8, 12);
+            panelPlugins.Size = new Size(395, 192);
             panelPlugins.BackColor = SystemColors.Control;
             panelPlugins.Visible = false;
             panelPlugins.AutoScroll = true;
@@ -293,17 +293,17 @@ namespace ClipManager
         {
             Label lblTitle = new Label();
             lblTitle.Text = "General";
-            lblTitle.Location = new Point(20, 20);
-            lblTitle.Size = new Size(620, 25);
-            lblTitle.Font = new Font("Tahoma", 11F, FontStyle.Bold);
+            lblTitle.Location = new Point(10, 10);
+            lblTitle.Size = new Size(375, 18);
+            lblTitle.Font = new Font("Tahoma", 9F, FontStyle.Bold);
             lblTitle.ForeColor = SystemColors.ControlText;
             panelGeneral.Controls.Add(lblTitle);
             
             Label lblPlaceholder = new Label();
             lblPlaceholder.Text = "Configuration options will be available here in task 8.";
-            lblPlaceholder.Location = new Point(20, 60);
-            lblPlaceholder.Size = new Size(620, 40);
-            lblPlaceholder.Font = new Font("Tahoma", 9F, FontStyle.Regular);
+            lblPlaceholder.Location = new Point(10, 35);
+            lblPlaceholder.Size = new Size(375, 30);
+            lblPlaceholder.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
             lblPlaceholder.ForeColor = SystemColors.GrayText;
             panelGeneral.Controls.Add(lblPlaceholder);
         }
@@ -315,17 +315,17 @@ namespace ClipManager
         {
             Label lblTitle = new Label();
             lblTitle.Text = "Hotkeys";
-            lblTitle.Location = new Point(20, 20);
-            lblTitle.Size = new Size(620, 25);
-            lblTitle.Font = new Font("Tahoma", 11F, FontStyle.Bold);
+            lblTitle.Location = new Point(10, 10);
+            lblTitle.Size = new Size(375, 18);
+            lblTitle.Font = new Font("Tahoma", 9F, FontStyle.Bold);
             lblTitle.ForeColor = SystemColors.ControlText;
             panelHotkeys.Controls.Add(lblTitle);
             
             Label lblPlaceholder = new Label();
             lblPlaceholder.Text = "Keyboard shortcut configuration will be available here in task 9.";
-            lblPlaceholder.Location = new Point(20, 60);
-            lblPlaceholder.Size = new Size(620, 40);
-            lblPlaceholder.Font = new Font("Tahoma", 9F, FontStyle.Regular);
+            lblPlaceholder.Location = new Point(10, 35);
+            lblPlaceholder.Size = new Size(375, 30);
+            lblPlaceholder.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
             lblPlaceholder.ForeColor = SystemColors.GrayText;
             panelHotkeys.Controls.Add(lblPlaceholder);
         }
@@ -337,17 +337,17 @@ namespace ClipManager
         {
             Label lblTitle = new Label();
             lblTitle.Text = "Popup";
-            lblTitle.Location = new Point(20, 20);
-            lblTitle.Size = new Size(620, 25);
-            lblTitle.Font = new Font("Tahoma", 11F, FontStyle.Bold);
+            lblTitle.Location = new Point(10, 10);
+            lblTitle.Size = new Size(375, 18);
+            lblTitle.Font = new Font("Tahoma", 9F, FontStyle.Bold);
             lblTitle.ForeColor = SystemColors.ControlText;
             panelPopup.Controls.Add(lblTitle);
             
             Label lblPlaceholder = new Label();
             lblPlaceholder.Text = "Popup menu customization options will be available here in task 10.";
-            lblPlaceholder.Location = new Point(20, 60);
-            lblPlaceholder.Size = new Size(620, 40);
-            lblPlaceholder.Font = new Font("Tahoma", 9F, FontStyle.Regular);
+            lblPlaceholder.Location = new Point(10, 35);
+            lblPlaceholder.Size = new Size(375, 30);
+            lblPlaceholder.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
             lblPlaceholder.ForeColor = SystemColors.GrayText;
             panelPopup.Controls.Add(lblPlaceholder);
         }
@@ -359,17 +359,17 @@ namespace ClipManager
         {
             Label lblTitle = new Label();
             lblTitle.Text = "Plugins";
-            lblTitle.Location = new Point(20, 20);
-            lblTitle.Size = new Size(620, 25);
-            lblTitle.Font = new Font("Tahoma", 11F, FontStyle.Bold);
+            lblTitle.Location = new Point(10, 10);
+            lblTitle.Size = new Size(375, 18);
+            lblTitle.Font = new Font("Tahoma", 9F, FontStyle.Bold);
             lblTitle.ForeColor = SystemColors.ControlText;
             panelPlugins.Controls.Add(lblTitle);
             
             Label lblPlaceholder = new Label();
             lblPlaceholder.Text = "Plugin management will be available here in task 11.";
-            lblPlaceholder.Location = new Point(20, 60);
-            lblPlaceholder.Size = new Size(620, 40);
-            lblPlaceholder.Font = new Font("Tahoma", 9F, FontStyle.Regular);
+            lblPlaceholder.Location = new Point(10, 35);
+            lblPlaceholder.Size = new Size(375, 30);
+            lblPlaceholder.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
             lblPlaceholder.ForeColor = SystemColors.GrayText;
             panelPlugins.Controls.Add(lblPlaceholder);
         }
@@ -379,38 +379,38 @@ namespace ClipManager
         /// </summary>
         private void InitializeButtonBar()
         {
-            // Exit ClipX Button - bottom left
+            // Exit ClipX Button - bottom left, compact
             btnExitClipX = new Button();
             btnExitClipX.Text = "Exit ClipX";
-            btnExitClipX.Location = new Point(30, 500);
-            btnExitClipX.Size = new Size(120, 28);
+            btnExitClipX.Location = new Point(10, 230);
+            btnExitClipX.Size = new Size(85, 24);
             btnExitClipX.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
             btnExitClipX.Click += BtnExitClipX_Click;
             this.Controls.Add(btnExitClipX);
             
-            // OK Button - bottom right area
+            // OK Button - bottom right area, compact
             btnOK = new Button();
             btnOK.Text = "OK";
-            btnOK.Location = new Point(670, 500);
-            btnOK.Size = new Size(100, 28);
+            btnOK.Location = new Point(310, 230);
+            btnOK.Size = new Size(70, 24);
             btnOK.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
             btnOK.Click += BtnOK_Click;
             this.Controls.Add(btnOK);
             
-            // Cancel Button
+            // Cancel Button - compact
             btnCancel = new Button();
             btnCancel.Text = "Cancel";
-            btnCancel.Location = new Point(780, 500);
-            btnCancel.Size = new Size(100, 28);
+            btnCancel.Location = new Point(385, 230);
+            btnCancel.Size = new Size(70, 24);
             btnCancel.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
             btnCancel.Click += BtnCancel_Click;
             this.Controls.Add(btnCancel);
             
-            // Apply Button
+            // Apply Button - compact
             btnApply = new Button();
             btnApply.Text = "Apply";
-            btnApply.Location = new Point(890, 500);
-            btnApply.Size = new Size(100, 28);
+            btnApply.Location = new Point(460, 230);
+            btnApply.Size = new Size(70, 24);
             btnApply.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
             btnApply.Enabled = false; // Disabled by default like in the reference
             btnApply.Click += BtnApply_Click;
