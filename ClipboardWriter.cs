@@ -55,6 +55,10 @@ namespace ClipManager
                         {
                             WriteBitmapToClipboard(item.BitmapContent);
                         }
+                        else if (item.ContentType == ClipContentType.FileList)
+                        {
+                            WriteFileListToClipboard(item.FileListContent);
+                        }
                         else
                         {
                             return false;
@@ -116,6 +120,22 @@ namespace ClipManager
                     Clipboard.SetImage(image);
                 }
             }
+        }
+
+        /// <summary>
+        /// Writes file list content to the clipboard
+        /// </summary>
+        private void WriteFileListToClipboard(string[] fileList)
+        {
+            if (fileList == null || fileList.Length == 0)
+            {
+                Clipboard.Clear();
+                return;
+            }
+
+            System.Collections.Specialized.StringCollection files = new System.Collections.Specialized.StringCollection();
+            files.AddRange(fileList);
+            Clipboard.SetFileDropList(files);
         }
 
         /// <summary>

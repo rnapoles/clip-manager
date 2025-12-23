@@ -18,16 +18,20 @@ REM Compile all C# files
     /reference:System.Windows.Forms.dll ^
     /reference:System.Drawing.dll ^
     /reference:System.Xml.dll ^
-    ConfigurationManager.cs ^
-    ConfigurationForm.cs ^
-    ClipHistory.cs ^
+    CaretPositionDetector.cs ^
     ClipboardMonitor.cs ^
     ClipboardWriter.cs ^
+    ClipHistory.cs ^
     ClipSetManager.cs ^
+    ConfigurationForm.cs ^
+    ConfigurationManager.cs ^
+    HistoryManager.cs ^
+    HotkeyInputControl.cs ^
     HotkeyManager.cs ^
     IconManager.cs ^
     MainForm.cs ^
     SearchForm.cs ^
+    StartupManager.cs ^
     Models\*.cs
 
 if %ERRORLEVEL% EQU 0 (

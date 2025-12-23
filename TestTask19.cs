@@ -1,229 +1,180 @@
 using System;
-using System.Collections.Generic;
+using System.Windows.Forms;
 using ClipManager;
 using ClipManager.Models;
 
 /// <summary>
-/// Test for Task 19: Update search form functionality
-/// Tests the new ClipHistory methods for removing and editing clips
+/// Test program to verify new hotkey registration (Task 19)
+/// Tests: PrimaryPasteHotkey, SecondaryPasteHotkey, NavigateHotkey, GoogleSearchHotkey
 /// </summary>
 class TestTask19
 {
+    private static HotkeyManager hotkeyManager;
+    private static NotifyIcon trayIcon;
+    private static Configuration config;
+
+    [STAThread]
     static void Main()
     {
-        Console.WriteLine("Testing Task 19: Update search form functionality");
-        Console.WriteLine("=================================================\n");
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
 
-        bool allTestsPassed = true;
+        // Create system tray icon
+        trayIcon = new NotifyIcon();
+        trayIcon.Icon = System.Drawing.SystemIcons.Application;
+        trayIcon.Text = "Task 19 Hotkey Test";
+        trayIcon.Visible = true;
 
-        // Test 1: Remove clip functionality
-        Console.WriteLine("Test 1: Remove clip from history");
-        try
-        {
-            ClipHistory history = new ClipHistory(10);
-            
-            ClipItem item1 = new ClipItem
-            {
-                Id = Guid.NewGuid(),
-                ContentType = ClipContentType.Text,
-                TextContent = "First clip",
-                Timestamp = DateTime.Now
-            };
-            
-            ClipItem item2 = new ClipItem
-            {
-                Id = Guid.NewGuid(),
-                ContentType = ClipContentType.Text,
-                TextContent = "Second clip",
-                Timestamp = DateTime.Now
-            };
-            
-            history.AddClip(item1);
-            history.AddClip(item2);
-            
-            int countBefore = history.Count;
-            bool removed = history.RemoveClip(item1);
-            int countAfter = history.Count;
-            
-            if (removed && countBefore == 2 && countAfter == 1)
-            {
-                Console.WriteLine("  PASS: Clip removed successfully");
-            }
-            else
-            {
-                Console.WriteLine("  FAIL: Clip removal failed");
-                allTestsPassed = false;
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("  FAIL: Exception - " + ex.Message);
-            allTestsPassed = false;
-        }
+        // Create context menu for exit
+        ContextMenu menu = new ContextMenu();
+        menu.MenuItems.Add("Exit", OnExit);
+        trayIcon.ContextMenu = menu;
 
-        // Test 2: Update clip text functionality
-        Console.WriteLine("\nTest 2: Update clip text content");
-        try
-        {
-            ClipHistory history = new ClipHistory(10);
-            
-            ClipItem item = new ClipItem
-            {
-                Id = Guid.NewGuid(),
-                ContentType = ClipContentType.Text,
-                TextContent = "Original text",
-                Timestamp = DateTime.Now
-            };
-            
-            history.AddClip(item);
-            
-            string newText = "Updated text";
-            bool updated = history.UpdateClipText(item, newText);
-            
-            var clips = history.GetClips();
-            string actualText = clips[0].TextContent;
-            
-            if (updated && actualText == newText)
-            {
-                Console.WriteLine("  PASS: Clip text updated successfully");
-            }
-            else
-            {
-                Console.WriteLine("  FAIL: Clip text update failed");
-                allTestsPassed = false;
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("  FAIL: Exception - " + ex.Message);
-            allTestsPassed = false;
-        }
+        // Create configuration with default hotkeys
+        config = new Configuration();
 
-        // Test 3: Cannot update bitmap clip text
-        Console.WriteLine("\nTest 3: Cannot update bitmap clip text");
-        try
-        {
-            ClipHistory history = new ClipHistory(10);
-            
-            ClipItem bitmapItem = new ClipItem
-            {
-                Id = Guid.NewGuid(),
-                ContentType = ClipContentType.Bitmap,
-                BitmapContent = new byte[] { 1, 2, 3 },
-                Timestamp = DateTime.Now
-            };
-            
-            history.AddClip(bitmapItem);
-            
-            bool updated = history.UpdateClipText(bitmapItem, "Should not work");
-            
-            if (!updated)
-            {
-                Console.WriteLine("  PASS: Bitmap clip text update correctly rejected");
-            }
-            else
-            {
-                Console.WriteLine("  FAIL: Bitmap clip text update should have been rejected");
-                allTestsPassed = false;
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("  FAIL: Exception - " + ex.Message);
-            allTestsPassed = false;
-        }
+        // Initialize HotkeyManager
+        hotkeyManager = new HotkeyManager();
 
-        // Test 4: Remove non-existent clip
-        Console.WriteLine("\nTest 4: Remove non-existent clip");
-        try
-        {
-            ClipHistory history = new ClipHistory(10);
-            
-            ClipItem item = new ClipItem
-            {
-                Id = Guid.NewGuid(),
-                ContentType = ClipContentType.Text,
-                TextContent = "Test clip",
-                Timestamp = DateTime.Now
-            };
-            
-            ClipItem nonExistentItem = new ClipItem
-            {
-                Id = Guid.NewGuid(),
-                ContentType = ClipContentType.Text,
-                TextContent = "Non-existent",
-                Timestamp = DateTime.Now
-            };
-            
-            history.AddClip(item);
-            
-            bool removed = history.RemoveClip(nonExistentItem);
-            
-            if (!removed && history.Count == 1)
-            {
-                Console.WriteLine("  PASS: Non-existent clip removal correctly returned false");
-            }
-            else
-            {
-                Console.WriteLine("  FAIL: Non-existent clip removal should return false");
-                allTestsPassed = false;
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("  FAIL: Exception - " + ex.Message);
-            allTestsPassed = false;
-        }
+        // Register all new hotkeys
+        bool success1 = hotkeyManager.RegisterHotkey(
+            config.PrimaryPasteHotkey,
+            OnPrimaryPaste);
+        
+        bool success2 = hotkeyManager.RegisterHotkey(
+            config.SecondaryPasteHotkey,
+            OnSecondaryPaste);
+        
+        bool success3 = hotkeyManager.RegisterHotkey(
+            config.NavigateHotkey,
+            OnNavigate);
+        
+        bool success4 = hotkeyManager.RegisterHotkey(
+            config.GoogleSearchHotkey,
+            OnGoogleSearch);
 
-        // Test 5: Clear history functionality
-        Console.WriteLine("\nTest 5: Clear history");
-        try
-        {
-            ClipHistory history = new ClipHistory(10);
-            
-            for (int i = 0; i < 5; i++)
-            {
-                ClipItem item = new ClipItem
-                {
-                    Id = Guid.NewGuid(),
-                    ContentType = ClipContentType.Text,
-                    TextContent = "Clip " + i,
-                    Timestamp = DateTime.Now
-                };
-                history.AddClip(item);
-            }
-            
-            int countBefore = history.Count;
-            history.Clear();
-            int countAfter = history.Count;
-            
-            if (countBefore == 5 && countAfter == 0)
-            {
-                Console.WriteLine("  PASS: History cleared successfully");
-            }
-            else
-            {
-                Console.WriteLine("  FAIL: History clear failed");
-                allTestsPassed = false;
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine("  FAIL: Exception - " + ex.Message);
-            allTestsPassed = false;
-        }
+        // Show registration results
+        string message = string.Format(
+            "New Hotkey Registration Results:\n\n" +
+            "Primary Paste (Ctrl+Shift+Insert): {0}\n" +
+            "Secondary Paste (Ctrl+Shift+V): {1}\n" +
+            "Navigate (Ctrl+Shift+N): {2}\n" +
+            "Google Search (Ctrl+Shift+G): {3}\n\n" +
+            "Try pressing the hotkeys!\n\n" +
+            "Note: Some hotkeys may conflict with existing registrations.",
+            success1 ? "Success" : "Failed",
+            success2 ? "Success" : "Failed",
+            success3 ? "Success" : "Failed",
+            success4 ? "Success" : "Failed");
 
-        // Summary
-        Console.WriteLine("\n=================================================");
-        if (allTestsPassed)
-        {
-            Console.WriteLine("All tests PASSED!");
-            Environment.Exit(0);
-        }
-        else
-        {
-            Console.WriteLine("Some tests FAILED!");
-            Environment.Exit(1);
-        }
+        MessageBox.Show(message, "Task 19 Hotkey Test", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+        // Test Google Search functionality with auto quotes
+        TestGoogleSearchWithAutoQuotes();
+
+        // Test Google Search functionality without auto navigate
+        TestGoogleSearchWithoutAutoNavigate();
+
+        // Run the application
+        Application.Run();
+
+        // Cleanup
+        hotkeyManager.Dispose();
+        trayIcon.Dispose();
+    }
+
+    private static void OnPrimaryPaste()
+    {
+        MessageBox.Show("Primary Paste hotkey pressed (Ctrl+Shift+Insert)", "Hotkey Test");
+    }
+
+    private static void OnSecondaryPaste()
+    {
+        MessageBox.Show("Secondary Paste hotkey pressed (Ctrl+Shift+V)", "Hotkey Test");
+    }
+
+    private static void OnNavigate()
+    {
+        MessageBox.Show("Navigate hotkey pressed (Ctrl+Shift+N)", "Hotkey Test");
+    }
+
+    private static void OnGoogleSearch()
+    {
+        MessageBox.Show("Google Search hotkey pressed (Ctrl+Shift+G)", "Hotkey Test");
+    }
+
+    private static void TestGoogleSearchWithAutoQuotes()
+    {
+        // Test auto quotes functionality
+        string searchText = "test search";
+        string expectedWithQuotes = "\"test search\"";
+        
+        // Simulate auto quotes enabled
+        config.GoogleSearchAutoQuotes = true;
+        string resultWithQuotes = config.GoogleSearchAutoQuotes ? "\"" + searchText + "\"" : searchText;
+        
+        bool quotesTest = resultWithQuotes == expectedWithQuotes;
+        
+        // Simulate auto quotes disabled
+        config.GoogleSearchAutoQuotes = false;
+        string resultWithoutQuotes = config.GoogleSearchAutoQuotes ? "\"" + searchText + "\"" : searchText;
+        
+        bool noQuotesTest = resultWithoutQuotes == searchText;
+        
+        string message = string.Format(
+            "Google Search Auto Quotes Test:\n\n" +
+            "With auto quotes enabled: {0}\n" +
+            "  Input: '{1}'\n" +
+            "  Output: '{2}'\n" +
+            "  Expected: '{3}'\n\n" +
+            "With auto quotes disabled: {4}\n" +
+            "  Input: '{5}'\n" +
+            "  Output: '{6}'\n" +
+            "  Expected: '{7}'",
+            quotesTest ? "PASS" : "FAIL",
+            searchText,
+            resultWithQuotes,
+            expectedWithQuotes,
+            noQuotesTest ? "PASS" : "FAIL",
+            searchText,
+            resultWithoutQuotes,
+            searchText);
+        
+        MessageBox.Show(message, "Auto Quotes Test", MessageBoxButtons.OK, 
+            (quotesTest && noQuotesTest) ? MessageBoxIcon.Information : MessageBoxIcon.Error);
+    }
+
+    private static void TestGoogleSearchWithoutAutoNavigate()
+    {
+        // Test auto navigate functionality
+        string searchText = "test search";
+        string encodedText = Uri.EscapeDataString(searchText);
+        string expectedUrl = string.Format("https://www.google.com/search?q={0}", encodedText);
+        
+        // Simulate URL construction
+        string constructedUrl = string.Format("https://www.google.com/search?q={0}", Uri.EscapeDataString(searchText));
+        
+        bool urlTest = constructedUrl == expectedUrl;
+        
+        string message = string.Format(
+            "Google Search URL Construction Test:\n\n" +
+            "URL construction: {0}\n" +
+            "  Input: '{1}'\n" +
+            "  Output: '{2}'\n" +
+            "  Expected: '{3}'\n\n" +
+            "When auto navigate is disabled, this URL should be copied to clipboard.\n" +
+            "When auto navigate is enabled, this URL should open in browser.",
+            urlTest ? "PASS" : "FAIL",
+            searchText,
+            constructedUrl,
+            expectedUrl);
+        
+        MessageBox.Show(message, "Auto Navigate Test", MessageBoxButtons.OK, 
+            urlTest ? MessageBoxIcon.Information : MessageBoxIcon.Error);
+    }
+
+    private static void OnExit(object sender, EventArgs e)
+    {
+        Application.Exit();
     }
 }

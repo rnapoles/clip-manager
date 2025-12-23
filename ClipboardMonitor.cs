@@ -153,15 +153,27 @@ namespace ClipManager
         /// <returns>ClipItem containing clipboard content, or null if clipboard is empty or unsupported format</returns>
         public ClipItem GetClipboardContent()
         {
-            if (!Clipboard.ContainsText() && !Clipboard.ContainsImage())
+            if (!Clipboard.ContainsText() && !Clipboard.ContainsImage() && !Clipboard.ContainsFileDropList())
             {
                 return null;
             }
 
             ClipItem item = new ClipItem();
 
-            // Check for bitmap content first
-            if (Clipboard.ContainsImage())
+            // Check for file list content first
+            if (Clipboard.ContainsFileDropList())
+            {
+                item.ContentType = ClipContentType.FileList;
+                
+                var fileDropList = Clipboard.GetFileDropList();
+                if (fileDropList != null && fileDropList.Count > 0)
+                {
+                    item.FileListContent = new string[fileDropList.Count];
+                    fileDropList.CopyTo(item.FileListContent, 0);
+                }
+            }
+            // Check for bitmap content
+            else if (Clipboard.ContainsImage())
             {
                 item.ContentType = ClipContentType.Bitmap;
                 

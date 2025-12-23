@@ -11,6 +11,7 @@ namespace ClipManager.Models
         public ClipContentType ContentType { get; set; }
         public string TextContent { get; set; }
         public byte[] BitmapContent { get; set; }
+        public string[] FileListContent { get; set; }
         public DateTime Timestamp { get; set; }
 
         public ClipItem()
@@ -30,6 +31,21 @@ namespace ClipManager.Models
             if (ContentType == ClipContentType.Bitmap)
             {
                 return "[Image]";
+            }
+
+            if (ContentType == ClipContentType.FileList)
+            {
+                if (FileListContent == null || FileListContent.Length == 0)
+                {
+                    return "[Empty File List]";
+                }
+                
+                if (FileListContent.Length == 1)
+                {
+                    return "[File: " + System.IO.Path.GetFileName(FileListContent[0]) + "]";
+                }
+                
+                return "[" + FileListContent.Length + " Files]";
             }
 
             if (string.IsNullOrEmpty(TextContent))

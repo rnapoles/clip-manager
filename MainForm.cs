@@ -271,6 +271,62 @@ namespace ClipManager
                     Console.WriteLine("Failed to register online search hotkey");
                 }
             }
+
+            // Register primary paste hotkey
+            if (config.PrimaryPasteHotkey != null)
+            {
+                bool success = hotkeyManager.RegisterHotkey(
+                    config.PrimaryPasteHotkey,
+                    () => PerformPrimaryPaste()
+                );
+                
+                if (!success)
+                {
+                    Console.WriteLine("Failed to register primary paste hotkey");
+                }
+            }
+
+            // Register secondary paste hotkey
+            if (config.SecondaryPasteHotkey != null)
+            {
+                bool success = hotkeyManager.RegisterHotkey(
+                    config.SecondaryPasteHotkey,
+                    () => PerformSecondaryPaste()
+                );
+                
+                if (!success)
+                {
+                    Console.WriteLine("Failed to register secondary paste hotkey");
+                }
+            }
+
+            // Register navigate hotkey
+            if (config.NavigateHotkey != null)
+            {
+                bool success = hotkeyManager.RegisterHotkey(
+                    config.NavigateHotkey,
+                    () => PerformNavigate()
+                );
+                
+                if (!success)
+                {
+                    Console.WriteLine("Failed to register navigate hotkey");
+                }
+            }
+
+            // Register Google search hotkey
+            if (config.GoogleSearchHotkey != null)
+            {
+                bool success = hotkeyManager.RegisterHotkey(
+                    config.GoogleSearchHotkey,
+                    () => PerformGoogleSearch()
+                );
+                
+                if (!success)
+                {
+                    Console.WriteLine("Failed to register Google search hotkey");
+                }
+            }
         }
 
         /// <summary>
@@ -290,6 +346,11 @@ namespace ClipManager
             }
 
             if (item.ContentType == ClipContentType.Bitmap && config.IgnoreBitmap)
+            {
+                return;
+            }
+
+            if (item.ContentType == ClipContentType.FileList && config.IgnoreFileList)
             {
                 return;
             }
@@ -573,6 +634,93 @@ namespace ClipManager
         }
 
         /// <summary>
+        /// Performs primary paste operation
+        /// </summary>
+        private void PerformPrimaryPaste()
+        {
+            // Primary paste shows the clip list at cursor position
+            ShowClipList();
+        }
+
+        /// <summary>
+        /// Performs secondary paste operation
+        /// </summary>
+        private void PerformSecondaryPaste()
+        {
+            // Secondary paste shows the clip list at cursor position
+            ShowClipList();
+        }
+
+        /// <summary>
+        /// Performs navigate operation
+        /// </summary>
+        private void PerformNavigate()
+        {
+            // Navigate shows the clip list for navigation
+            ShowClipList();
+        }
+
+        /// <summary>
+        /// Performs Google search with auto quotes and auto navigate options
+        /// </summary>
+        private void PerformGoogleSearch()
+        {
+            string searchText = GetSearchText();
+
+            if (string.IsNullOrWhiteSpace(searchText))
+            {
+                MessageBox.Show(
+                    "No text available for search. Please copy some text to the clipboard first.",
+                    "ClipManager",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information
+                );
+                return;
+            }
+
+            // Apply auto quotes if enabled
+            if (config.GoogleSearchAutoQuotes)
+            {
+                searchText = "\"" + searchText + "\"";
+            }
+
+            // Construct Google search URL
+            string encodedSearchText = Uri.EscapeDataString(searchText);
+            string searchUrl = string.Format("https://www.google.com/search?q={0}", encodedSearchText);
+
+            try
+            {
+                if (config.GoogleSearchAutoNavigate)
+                {
+                    // Auto navigate: Launch browser with search URL
+                    System.Diagnostics.Process.Start(searchUrl);
+                }
+                else
+                {
+                    // No auto navigate: Copy search URL to clipboard
+                    Clipboard.SetText(searchUrl);
+                    
+                    // Show notification
+                    trayIcon.ShowBalloonTip(
+                        2000,
+                        "ClipManager",
+                        "Search URL copied to clipboard.",
+                        ToolTipIcon.Info
+                    );
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    string.Format("Failed to perform Google search: {0}", ex.Message),
+                    "ClipManager",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
+        }
+
+        /// <summary>
         /// Gets text for online search from current clipboard or most recent clip
         /// </summary>
         /// <returns>Text to search for, or null if no text available</returns>
@@ -633,6 +781,14 @@ namespace ClipManager
 
                 // Update clipboard history max count
                 clipHistory.SetMaxClipCount(config.MaxClipCount);
+
+                // Re-register hotkeys with new configuration
+                if (hotkeyManager != null)
+                {
+                    hotkeyManager.UnregisterAll();
+                    hotkeyManager.Dispose();
+                }
+                InitializeHotkeys();
 
                 // Show success message
                 trayIcon.ShowBalloonTip(

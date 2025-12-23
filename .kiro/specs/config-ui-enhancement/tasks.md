@@ -277,7 +277,8 @@
   - **Property 11: Data migration on multi-user toggle**
   - **Validates: Requirements 4.4**
 
-- [ ] 18. Implement clipboard content filtering
+- [x] 18. Implement clipboard content filtering
+
   - Update ClipboardMonitor to check IgnoreText setting
   - Update ClipboardMonitor to check IgnoreBitmap setting
   - Update ClipboardMonitor to check IgnoreFileList setting
@@ -296,7 +297,8 @@
   - **Property 14: File list filter prevents capture**
   - **Validates: Requirements 5.4**
 
-- [ ] 19. Implement hotkey registration with new hotkeys
+- [x] 19. Implement hotkey registration with new hotkeys
+
   - Register PrimaryPasteHotkey with HotkeyManager
   - Register SecondaryPasteHotkey with HotkeyManager
   - Register NavigateHotkey with HotkeyManager

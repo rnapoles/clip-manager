@@ -6,6 +6,7 @@ namespace ClipManager.Models
     public enum ClipContentType
     {
         Text,
-        Bitmap
+        Bitmap,
+        FileList
     }
 }
