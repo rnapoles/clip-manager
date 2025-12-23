@@ -143,7 +143,8 @@
   - Wire up event handlers for control interactions
   - _Requirements: 1.1, 2.1, 3.1, 4.1, 5.1, 6.1, 6.2, 7.1_
 
-- [ ] 9. Implement Hotkeys tab UI controls
+- [x] 9. Implement Hotkeys tab UI controls
+
   - Add HotkeyInputControl for Primary Paste hotkey
   - Add HotkeyInputControl for Secondary Paste hotkey
   - Add HotkeyInputControl for Search History hotkey

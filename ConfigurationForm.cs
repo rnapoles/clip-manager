@@ -37,6 +37,15 @@ namespace ClipManager
         private CheckBox chkRunOnStartup;
         private int currentIconIndex = 0;
         
+        // Hotkeys tab controls
+        private HotkeyInputControl txtPrimaryPaste;
+        private HotkeyInputControl txtSecondaryPaste;
+        private HotkeyInputControl txtSearchHistory;
+        private HotkeyInputControl txtNavigate;
+        private HotkeyInputControl txtGoogleSearch;
+        private CheckBox chkAutoQuotes;
+        private CheckBox chkAutoNavigate;
+        
         // Button bar controls
         private Button btnOK;
         private Button btnCancel;
@@ -66,7 +75,13 @@ namespace ClipManager
                 MultiUserSupport = currentConfig.MultiUserSupport,
                 ShowTrayIcon = currentConfig.ShowTrayIcon,
                 SelectedTrayIconIndex = currentConfig.SelectedTrayIconIndex,
-                RunOnStartup = currentConfig.RunOnStartup
+                RunOnStartup = currentConfig.RunOnStartup,
+                PrimaryPasteHotkey = currentConfig.PrimaryPasteHotkey,
+                SecondaryPasteHotkey = currentConfig.SecondaryPasteHotkey,
+                NavigateHotkey = currentConfig.NavigateHotkey,
+                GoogleSearchHotkey = currentConfig.GoogleSearchHotkey,
+                GoogleSearchAutoQuotes = currentConfig.GoogleSearchAutoQuotes,
+                GoogleSearchAutoNavigate = currentConfig.GoogleSearchAutoNavigate
             };
             
             this.configManager = configManager;
@@ -487,25 +502,124 @@ namespace ClipManager
         }
         
         /// <summary>
-        /// Initializes placeholder content for Hotkeys tab
+        /// Initializes the Hotkeys tab with all controls
         /// </summary>
         private void InitializeHotkeysTabPlaceholder()
         {
+            int yPos = 10;
+            int leftMargin = 10;
+            int labelWidth = 120;
+            int controlWidth = 200;
+            
+            // Title
             Label lblTitle = new Label();
             lblTitle.Text = "Hotkeys";
-            lblTitle.Location = new Point(10, 10);
+            lblTitle.Location = new Point(leftMargin, yPos);
             lblTitle.Size = new Size(375, 18);
             lblTitle.Font = new Font("Tahoma", 9F, FontStyle.Bold);
             lblTitle.ForeColor = SystemColors.ControlText;
             panelHotkeys.Controls.Add(lblTitle);
+            yPos += 30;
             
-            Label lblPlaceholder = new Label();
-            lblPlaceholder.Text = "Keyboard shortcut configuration will be available here in task 9.";
-            lblPlaceholder.Location = new Point(10, 35);
-            lblPlaceholder.Size = new Size(375, 30);
-            lblPlaceholder.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
-            lblPlaceholder.ForeColor = SystemColors.GrayText;
-            panelHotkeys.Controls.Add(lblPlaceholder);
+            // Primary Paste hotkey
+            Label lblPrimaryPaste = new Label();
+            lblPrimaryPaste.Text = "Primary Paste:";
+            lblPrimaryPaste.Location = new Point(leftMargin, yPos + 3);
+            lblPrimaryPaste.Size = new Size(labelWidth, 18);
+            lblPrimaryPaste.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            panelHotkeys.Controls.Add(lblPrimaryPaste);
+            
+            txtPrimaryPaste = new HotkeyInputControl();
+            txtPrimaryPaste.Location = new Point(leftMargin + labelWidth + 5, yPos);
+            txtPrimaryPaste.Size = new Size(controlWidth, 22);
+            txtPrimaryPaste.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            txtPrimaryPaste.TextChanged += OnControlValueChanged;
+            panelHotkeys.Controls.Add(txtPrimaryPaste);
+            yPos += 30;
+            
+            // Secondary Paste hotkey
+            Label lblSecondaryPaste = new Label();
+            lblSecondaryPaste.Text = "Secondary Paste:";
+            lblSecondaryPaste.Location = new Point(leftMargin, yPos + 3);
+            lblSecondaryPaste.Size = new Size(labelWidth, 18);
+            lblSecondaryPaste.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            panelHotkeys.Controls.Add(lblSecondaryPaste);
+            
+            txtSecondaryPaste = new HotkeyInputControl();
+            txtSecondaryPaste.Location = new Point(leftMargin + labelWidth + 5, yPos);
+            txtSecondaryPaste.Size = new Size(controlWidth, 22);
+            txtSecondaryPaste.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            txtSecondaryPaste.TextChanged += OnControlValueChanged;
+            panelHotkeys.Controls.Add(txtSecondaryPaste);
+            yPos += 30;
+            
+            // Search History hotkey
+            Label lblSearchHistory = new Label();
+            lblSearchHistory.Text = "Search History:";
+            lblSearchHistory.Location = new Point(leftMargin, yPos + 3);
+            lblSearchHistory.Size = new Size(labelWidth, 18);
+            lblSearchHistory.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            panelHotkeys.Controls.Add(lblSearchHistory);
+            
+            txtSearchHistory = new HotkeyInputControl();
+            txtSearchHistory.Location = new Point(leftMargin + labelWidth + 5, yPos);
+            txtSearchHistory.Size = new Size(controlWidth, 22);
+            txtSearchHistory.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            txtSearchHistory.TextChanged += OnControlValueChanged;
+            panelHotkeys.Controls.Add(txtSearchHistory);
+            yPos += 30;
+            
+            // Navigate hotkey
+            Label lblNavigate = new Label();
+            lblNavigate.Text = "Navigate:";
+            lblNavigate.Location = new Point(leftMargin, yPos + 3);
+            lblNavigate.Size = new Size(labelWidth, 18);
+            lblNavigate.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            panelHotkeys.Controls.Add(lblNavigate);
+            
+            txtNavigate = new HotkeyInputControl();
+            txtNavigate.Location = new Point(leftMargin + labelWidth + 5, yPos);
+            txtNavigate.Size = new Size(controlWidth, 22);
+            txtNavigate.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            txtNavigate.TextChanged += OnControlValueChanged;
+            panelHotkeys.Controls.Add(txtNavigate);
+            yPos += 30;
+            
+            // Google Search hotkey
+            Label lblGoogleSearch = new Label();
+            lblGoogleSearch.Text = "Google Search:";
+            lblGoogleSearch.Location = new Point(leftMargin, yPos + 3);
+            lblGoogleSearch.Size = new Size(labelWidth, 18);
+            lblGoogleSearch.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            panelHotkeys.Controls.Add(lblGoogleSearch);
+            
+            txtGoogleSearch = new HotkeyInputControl();
+            txtGoogleSearch.Location = new Point(leftMargin + labelWidth + 5, yPos);
+            txtGoogleSearch.Size = new Size(controlWidth, 22);
+            txtGoogleSearch.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            txtGoogleSearch.TextChanged += OnControlValueChanged;
+            panelHotkeys.Controls.Add(txtGoogleSearch);
+            yPos += 35;
+            
+            // Google Search options (indented)
+            chkAutoQuotes = new CheckBox();
+            chkAutoQuotes.Text = "Auto quotes";
+            chkAutoQuotes.Location = new Point(leftMargin + labelWidth + 10, yPos);
+            chkAutoQuotes.Size = new Size(controlWidth, 20);
+            chkAutoQuotes.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            chkAutoQuotes.Checked = false;
+            chkAutoQuotes.CheckedChanged += OnControlValueChanged;
+            panelHotkeys.Controls.Add(chkAutoQuotes);
+            yPos += 25;
+            
+            chkAutoNavigate = new CheckBox();
+            chkAutoNavigate.Text = "Auto navigate";
+            chkAutoNavigate.Location = new Point(leftMargin + labelWidth + 10, yPos);
+            chkAutoNavigate.Size = new Size(controlWidth, 20);
+            chkAutoNavigate.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            chkAutoNavigate.Checked = true;
+            chkAutoNavigate.CheckedChanged += OnControlValueChanged;
+            panelHotkeys.Controls.Add(chkAutoNavigate);
         }
         
         /// <summary>
@@ -653,6 +767,15 @@ namespace ClipManager
             config.SelectedTrayIconIndex = currentIconIndex;
             config.RunOnStartup = chkRunOnStartup.Checked;
             
+            // Save Hotkeys tab values
+            config.PrimaryPasteHotkey = txtPrimaryPaste.GetHotkeyConfig();
+            config.SecondaryPasteHotkey = txtSecondaryPaste.GetHotkeyConfig();
+            config.SearchHotkey = txtSearchHistory.GetHotkeyConfig();
+            config.NavigateHotkey = txtNavigate.GetHotkeyConfig();
+            config.GoogleSearchHotkey = txtGoogleSearch.GetHotkeyConfig();
+            config.GoogleSearchAutoQuotes = chkAutoQuotes.Checked;
+            config.GoogleSearchAutoNavigate = chkAutoNavigate.Checked;
+            
             // Save configuration through ConfigurationManager
             try
             {
@@ -715,6 +838,15 @@ namespace ClipManager
             chkShowTrayIcon.Checked = config.ShowTrayIcon;
             currentIconIndex = config.SelectedTrayIconIndex;
             chkRunOnStartup.Checked = config.RunOnStartup;
+            
+            // Load Hotkeys tab values
+            txtPrimaryPaste.SetHotkeyConfig(config.PrimaryPasteHotkey);
+            txtSecondaryPaste.SetHotkeyConfig(config.SecondaryPasteHotkey);
+            txtSearchHistory.SetHotkeyConfig(config.SearchHotkey);
+            txtNavigate.SetHotkeyConfig(config.NavigateHotkey);
+            txtGoogleSearch.SetHotkeyConfig(config.GoogleSearchHotkey);
+            chkAutoQuotes.Checked = config.GoogleSearchAutoQuotes;
+            chkAutoNavigate.Checked = config.GoogleSearchAutoNavigate;
             
             // Update icon preview and button states
             UpdateIconPreview();
