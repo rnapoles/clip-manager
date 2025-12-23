@@ -354,7 +354,8 @@
   - **Property 34: Second-to-last clipboard default selection**
   - **Validates: Requirements 13.3**
 
-- [ ] 22. Implement search item integration with popup
+- [x] 22. Implement search item integration with popup
+
   - Add search input field to popup when AddSearchItemWithHotkey is enabled
   - Open separate search window when AddSearchItemWithHotkey is disabled
   - Automatically focus search input field when displayed in popup
@@ -369,6 +370,7 @@
   - **Validates: Requirements 14.3**
 
 - [ ] 23. Implement popup positioning logic
+
   - Implement mouse position popup placement
   - Implement screen corner popup placement for all four corners
   - Implement caret position detection and popup placement
@@ -394,16 +396,14 @@
 
 - [x] 24. Update MainForm to use enhanced ConfigurationForm
 
-
-
-
   - Update configuration menu item to open new ConfigurationForm
   - Pass ConfigurationManager and ClipHistory to ConfigurationForm
   - Handle DialogResult from ConfigurationForm
   - Refresh UI elements based on new configuration settings
   - _Requirements: All_
 
-- [ ] 25. Create build script for compilation
+- [x] 25. Create build script for compilation
+
   - Create batch file to compile with C# compiler at C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe
   - Include all source files and resources
   - Set target to .NET Framework 4.0

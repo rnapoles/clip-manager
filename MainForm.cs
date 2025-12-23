@@ -462,6 +462,15 @@ namespace ClipManager
         /// </summary>
         private void ShowClipList()
         {
+            ShowClipListWithSearch(false);
+        }
+
+        /// <summary>
+        /// Shows the list of recent clips with optional search field
+        /// </summary>
+        /// <param name="includeSearch">Whether to include a search input field</param>
+        private void ShowClipListWithSearch(bool includeSearch = false)
+        {
             // Close any existing clip menu
             if (currentClipMenu != null && currentClipMenu.Visible)
             {
@@ -479,6 +488,18 @@ namespace ClipManager
             currentClipMenu.Opened += (s, e) => StartMenuCloseMonitoring();
             currentClipMenu.Closed += (s, e) => StopMenuCloseMonitoring();
 
+            // Add search field if requested
+            TextBox searchBox = null;
+            if (includeSearch)
+            {
+                // Create a host control for the search textbox
+                Tuple<ToolStripControlHost, TextBox> searchControl = CreateSearchControl();
+                ToolStripControlHost searchHost = searchControl.Item1;
+                searchBox = searchControl.Item2;
+                currentClipMenu.Items.Add(searchHost);
+                currentClipMenu.Items.Add(new ToolStripSeparator());
+            }
+
             // Try to get current clipboard content
             ClipItem currentClipboard = null;
             try
@@ -491,7 +512,7 @@ namespace ClipManager
             }
 
             // Track the index offset for default selection
-            int currentClipboardOffset = 0;
+            int currentClipboardOffset = includeSearch ? 2 : 0; // Account for search box and separator
 
             // Add current clipboard as first item if available
             if (currentClipboard != null)
@@ -506,7 +527,7 @@ namespace ClipManager
                 currentClipMenu.Items.Add(new ToolStripSeparator());
                 
                 // Account for current clipboard item and separator in index calculation
-                currentClipboardOffset = 2;
+                currentClipboardOffset += 2;
             }
 
             var clips = clipHistory.GetClips();
@@ -534,12 +555,117 @@ namespace ClipManager
                     currentClipMenu.Items.Add(clipItem);
                 }
 
-                // Set default selected item based on configuration
-                SetDefaultSelectedItem(currentClipMenu, currentClipboardOffset, displayCount);
+                // Set default selected item based on configuration (only if not showing search)
+                if (!includeSearch)
+                {
+                    SetDefaultSelectedItem(currentClipMenu, currentClipboardOffset, displayCount);
+                }
             }
 
             // Show the menu at cursor position
             currentClipMenu.Show(Cursor.Position);
+
+            // Focus the search box if it was added
+            if (searchBox != null)
+            {
+                // Use BeginInvoke to focus after the menu is shown
+                currentClipMenu.BeginInvoke(new Action(() =>
+                {
+                    searchBox.Focus();
+                }));
+            }
+        }
+
+        /// <summary>
+        /// Creates a search control for the popup menu
+        /// </summary>
+        /// <returns>A tuple containing the ToolStripControlHost and the TextBox</returns>
+        private Tuple<ToolStripControlHost, TextBox> CreateSearchControl()
+        {
+            TextBox searchBox = new TextBox();
+            searchBox.Width = 200;
+            searchBox.Text = "Search...";
+            searchBox.ForeColor = Color.Gray;
+            
+            // Handle focus to clear placeholder text
+            searchBox.GotFocus += (s, e) =>
+            {
+                if (searchBox.Text == "Search..." && searchBox.ForeColor == Color.Gray)
+                {
+                    searchBox.Text = "";
+                    searchBox.ForeColor = Color.Black;
+                }
+            };
+            
+            searchBox.LostFocus += (s, e) =>
+            {
+                if (string.IsNullOrWhiteSpace(searchBox.Text))
+                {
+                    searchBox.Text = "Search...";
+                    searchBox.ForeColor = Color.Gray;
+                }
+            };
+            
+            // Handle text changes for real-time filtering
+            TextBox capturedSearchBox = searchBox;
+            searchBox.TextChanged += (s, e) =>
+            {
+                if (capturedSearchBox.ForeColor != Color.Gray)
+                {
+                    FilterClipMenuItems(capturedSearchBox.Text);
+                }
+            };
+
+            // Prevent menu from closing when typing in search box
+            searchBox.KeyDown += (s, e) =>
+            {
+                // Prevent menu from handling these keys
+                if (e.KeyCode == Keys.Up || e.KeyCode == Keys.Down || 
+                    e.KeyCode == Keys.Enter || e.KeyCode == Keys.Escape)
+                {
+                    e.SuppressKeyPress = true;
+                }
+            };
+
+            ToolStripControlHost searchHost = new ToolStripControlHost(searchBox);
+            searchHost.AutoSize = false;
+            searchHost.Width = 220;
+            
+            return new Tuple<ToolStripControlHost, TextBox>(searchHost, searchBox);
+        }
+
+        /// <summary>
+        /// Filters clip menu items based on search text
+        /// </summary>
+        /// <param name="searchText">The text to filter by</param>
+        private void FilterClipMenuItems(string searchText)
+        {
+            if (currentClipMenu == null || string.IsNullOrEmpty(searchText))
+            {
+                // Show all items if search is empty
+                foreach (ToolStripItem item in currentClipMenu.Items)
+                {
+                    if (item is ToolStripMenuItem)
+                    {
+                        item.Visible = true;
+                    }
+                }
+                return;
+            }
+
+            // Filter items based on search text
+            string lowerSearchText = searchText.ToLower();
+            
+            foreach (ToolStripItem item in currentClipMenu.Items)
+            {
+                ToolStripMenuItem menuItem = item as ToolStripMenuItem;
+                if (menuItem != null)
+                {
+                    // Check if the menu item text contains the search text
+                    string itemText = menuItem.Text.ToLower();
+                    menuItem.Visible = itemText.Contains(lowerSearchText);
+                }
+            }
         }
 
         /// <summary>
@@ -751,12 +877,21 @@ namespace ClipManager
         }
 
         /// <summary>
-        /// Shows the search dialog
+        /// Shows the search dialog or adds search to popup based on configuration
         /// </summary>
         private void ShowSearchDialog()
         {
-            SearchForm searchForm = new SearchForm(clipHistory, clipboardWriter);
-            searchForm.ShowDialog();
+            if (config.AddSearchItemWithHotkey)
+            {
+                // Add search item to popup menu
+                ShowClipListWithSearch();
+            }
+            else
+            {
+                // Open separate search window
+                SearchForm searchForm = new SearchForm(clipHistory, clipboardWriter);
+                searchForm.ShowDialog();
+            }
         }
 
         /// <summary>
