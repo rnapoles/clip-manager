@@ -208,7 +208,8 @@
   - Handle null or missing configuration properties gracefully
   - _Requirements: All tabs_
 
-- [ ] 14. Implement SaveUIToConfiguration method
+- [x] 14. Implement SaveUIToConfiguration method
+
   - Extract values from General tab controls into Configuration object
   - Extract hotkey values from Hotkeys tab controls
   - Extract popup settings from Popup tab controls
