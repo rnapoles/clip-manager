@@ -103,17 +103,19 @@ namespace ClipManager
         /// </summary>
         private void InitializeTabControl()
         {
-            // Create GroupBox container for tab list - compact size
+            // Create GroupBox container for tab list - compact size with anchoring
             GroupBox tabGroupBox = new GroupBox();
             tabGroupBox.Location = new Point(8, 8);
             tabGroupBox.Size = new Size(110, 210);
+            tabGroupBox.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Bottom;
             tabGroupBox.Text = "";
             this.Controls.Add(tabGroupBox);
             
-            // Create ListBox for tab navigation - compact
+            // Create ListBox for tab navigation - compact with anchoring
             tabListBox = new ListBox();
             tabListBox.Location = new Point(5, 10);
             tabListBox.Size = new Size(100, 195);
+            tabListBox.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Bottom;
             tabListBox.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
             tabListBox.BorderStyle = BorderStyle.FixedSingle;
             tabListBox.BackColor = SystemColors.Window;
@@ -127,17 +129,19 @@ namespace ClipManager
             tabListBox.DrawItem += TabListBox_DrawItem;
             tabGroupBox.Controls.Add(tabListBox);
             
-            // Create GroupBox container for content panels - compact
+            // Create GroupBox container for content panels - compact with full anchoring
             GroupBox contentGroupBox = new GroupBox();
             contentGroupBox.Location = new Point(125, 8);
             contentGroupBox.Size = new Size(410, 210);
+            contentGroupBox.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Bottom | AnchorStyles.Right;
             contentGroupBox.Text = "";
             this.Controls.Add(contentGroupBox);
             
-            // Create panel for General tab - compact
+            // Create panel for General tab - compact with full anchoring
             panelGeneral = new Panel();
             panelGeneral.Location = new Point(8, 12);
             panelGeneral.Size = new Size(395, 192);
+            panelGeneral.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Bottom | AnchorStyles.Right;
             panelGeneral.BackColor = SystemColors.Control;
             panelGeneral.Visible = false;
             panelGeneral.AutoScroll = true;
@@ -147,6 +151,7 @@ namespace ClipManager
             panelHotkeys = new Panel();
             panelHotkeys.Location = new Point(8, 12);
             panelHotkeys.Size = new Size(395, 192);
+            panelHotkeys.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Bottom | AnchorStyles.Right;
             panelHotkeys.BackColor = SystemColors.Control;
             panelHotkeys.Visible = false;
             panelHotkeys.AutoScroll = true;
@@ -156,6 +161,7 @@ namespace ClipManager
             panelPopup = new Panel();
             panelPopup.Location = new Point(8, 12);
             panelPopup.Size = new Size(395, 192);
+            panelPopup.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Bottom | AnchorStyles.Right;
             panelPopup.BackColor = SystemColors.Control;
             panelPopup.Visible = false;
             panelPopup.AutoScroll = true;
@@ -165,6 +171,7 @@ namespace ClipManager
             panelPlugins = new Panel();
             panelPlugins.Location = new Point(8, 12);
             panelPlugins.Size = new Size(395, 192);
+            panelPlugins.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Bottom | AnchorStyles.Right;
             panelPlugins.BackColor = SystemColors.Control;
             panelPlugins.Visible = false;
             panelPlugins.AutoScroll = true;
@@ -379,38 +386,42 @@ namespace ClipManager
         /// </summary>
         private void InitializeButtonBar()
         {
-            // Exit ClipX Button - bottom left, compact
+            // Exit ClipX Button - bottom left, anchored to bottom-left
             btnExitClipX = new Button();
             btnExitClipX.Text = "Exit ClipX";
             btnExitClipX.Location = new Point(10, 230);
             btnExitClipX.Size = new Size(85, 24);
+            btnExitClipX.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             btnExitClipX.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
             btnExitClipX.Click += BtnExitClipX_Click;
             this.Controls.Add(btnExitClipX);
             
-            // OK Button - bottom right area, compact
+            // OK Button - bottom right area, anchored to bottom-right
             btnOK = new Button();
             btnOK.Text = "OK";
             btnOK.Location = new Point(310, 230);
             btnOK.Size = new Size(70, 24);
+            btnOK.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             btnOK.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
             btnOK.Click += BtnOK_Click;
             this.Controls.Add(btnOK);
             
-            // Cancel Button - compact
+            // Cancel Button - compact, anchored to bottom-right
             btnCancel = new Button();
             btnCancel.Text = "Cancel";
             btnCancel.Location = new Point(385, 230);
             btnCancel.Size = new Size(70, 24);
+            btnCancel.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             btnCancel.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
             btnCancel.Click += BtnCancel_Click;
             this.Controls.Add(btnCancel);
             
-            // Apply Button - compact
+            // Apply Button - compact, anchored to bottom-right
             btnApply = new Button();
             btnApply.Text = "Apply";
             btnApply.Location = new Point(460, 230);
             btnApply.Size = new Size(70, 24);
+            btnApply.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             btnApply.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
             btnApply.Enabled = false; // Disabled by default like in the reference
             btnApply.Click += BtnApply_Click;
