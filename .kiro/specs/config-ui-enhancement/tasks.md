@@ -52,7 +52,8 @@
   - **Property 47: Invalid values prevent saving**
   - **Validates: Requirements 18.1**
 
-- [ ] 3. Create StartupManager for Windows registry integration
+- [x] 3. Create StartupManager for Windows registry integration
+
   - Implement EnableStartup method to create registry entry
   - Implement DisableStartup method to remove registry entry
   - Implement IsStartupEnabled to check current state
