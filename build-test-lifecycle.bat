@@ -23,6 +23,7 @@ echo Building TestLifecycle...
     ClipboardWriter.cs ^
     ClipSetManager.cs ^
     HotkeyManager.cs ^
+    IconManager.cs ^
     MainForm.cs ^
     ConfigurationForm.cs ^
     SearchForm.cs ^

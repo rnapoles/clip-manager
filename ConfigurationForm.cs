@@ -21,20 +21,25 @@ namespace ClipManager
         private Panel panelPopup;
         private Panel panelPlugins;
         private bool isSwitchingTab = false; // Flag to prevent recursive tab switching
-        // UI Controls (legacy - will be moved to appropriate tabs)
-        private Label lblMaxClipCount;
-        private NumericUpDown numMaxClipCount;
-        private Label lblMaxTrayMenuItems;
-        private NumericUpDown numMaxTrayMenuItems;
+        
+        // General tab controls
+        private NumericUpDown numMaxClipboards;
+        private CheckBox chkSaveHistory;
+        private CheckBox chkPurgeBitmaps;
+        private CheckBox chkMultiUser;
         private CheckBox chkIgnoreText;
         private CheckBox chkIgnoreBitmap;
-        private Button btnSave;
-        private Button btnCancel;
-        private GroupBox grpClipSettings;
-        private GroupBox grpFilterSettings;
+        private CheckBox chkIgnoreFileList;
+        private CheckBox chkShowTrayIcon;
+        private PictureBox picTrayIcon;
+        private Button btnPrevIcon;
+        private Button btnNextIcon;
+        private CheckBox chkRunOnStartup;
+        private int currentIconIndex = 0;
         
         // Button bar controls
         private Button btnOK;
+        private Button btnCancel;
         private Button btnApply;
         private Button btnExitClipX;
 
@@ -52,17 +57,24 @@ namespace ClipManager
                 MaxTrayMenuItems = currentConfig.MaxTrayMenuItems,
                 IgnoreText = currentConfig.IgnoreText,
                 IgnoreBitmap = currentConfig.IgnoreBitmap,
+                IgnoreFileList = currentConfig.IgnoreFileList,
                 ShowClipsHotkey = currentConfig.ShowClipsHotkey,
                 SearchHotkey = currentConfig.SearchHotkey,
-                OnlineSearchHotkey = currentConfig.OnlineSearchHotkey
+                OnlineSearchHotkey = currentConfig.OnlineSearchHotkey,
+                SaveHistoryAcrossSessions = currentConfig.SaveHistoryAcrossSessions,
+                PurgeBitmapsBetweenSessions = currentConfig.PurgeBitmapsBetweenSessions,
+                MultiUserSupport = currentConfig.MultiUserSupport,
+                ShowTrayIcon = currentConfig.ShowTrayIcon,
+                SelectedTrayIconIndex = currentConfig.SelectedTrayIconIndex,
+                RunOnStartup = currentConfig.RunOnStartup
             };
             
             this.configManager = configManager;
             this.clipHistory = clipHistory;
+            this.currentIconIndex = currentConfig.SelectedTrayIconIndex;
             
             InitializeComponents();
-            // LoadConfigurationValues will be implemented in task 8 when General tab controls are added
-            // LoadConfigurationValues();
+            LoadConfigurationToUI();
         }
 
         /// <summary>
@@ -84,8 +96,8 @@ namespace ClipManager
             // Initialize tab control and panels
             InitializeTabControl();
             
-            // Initialize tab content (placeholder for now - will be implemented in later tasks)
-            InitializeGeneralTabPlaceholder();
+            // Initialize tab content
+            InitializeGeneralTab();
             InitializeHotkeysTabPlaceholder();
             InitializePopupTabPlaceholder();
             InitializePluginsTabPlaceholder();
@@ -294,25 +306,184 @@ namespace ClipManager
         }
         
         /// <summary>
-        /// Initializes placeholder content for General tab
+        /// Initializes the General tab with all controls
         /// </summary>
-        private void InitializeGeneralTabPlaceholder()
+        private void InitializeGeneralTab()
         {
+            int yPos = 10;
+            int leftMargin = 10;
+            int controlSpacing = 8;
+            
+            // Title
             Label lblTitle = new Label();
             lblTitle.Text = "General";
-            lblTitle.Location = new Point(10, 10);
+            lblTitle.Location = new Point(leftMargin, yPos);
             lblTitle.Size = new Size(375, 18);
             lblTitle.Font = new Font("Tahoma", 9F, FontStyle.Bold);
             lblTitle.ForeColor = SystemColors.ControlText;
             panelGeneral.Controls.Add(lblTitle);
+            yPos += 25;
             
-            Label lblPlaceholder = new Label();
-            lblPlaceholder.Text = "Configuration options will be available here in task 8.";
-            lblPlaceholder.Location = new Point(10, 35);
-            lblPlaceholder.Size = new Size(375, 30);
-            lblPlaceholder.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
-            lblPlaceholder.ForeColor = SystemColors.GrayText;
-            panelGeneral.Controls.Add(lblPlaceholder);
+            // Maximum clipboard count
+            Label lblMaxClipboards = new Label();
+            lblMaxClipboards.Text = "Remember the last";
+            lblMaxClipboards.Location = new Point(leftMargin, yPos + 3);
+            lblMaxClipboards.Size = new Size(100, 18);
+            lblMaxClipboards.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            panelGeneral.Controls.Add(lblMaxClipboards);
+            
+            numMaxClipboards = new NumericUpDown();
+            numMaxClipboards.Location = new Point(leftMargin + 105, yPos);
+            numMaxClipboards.Size = new Size(60, 22);
+            numMaxClipboards.Minimum = 4;
+            numMaxClipboards.Maximum = 1024;
+            numMaxClipboards.Value = 100;
+            numMaxClipboards.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            numMaxClipboards.ValueChanged += OnControlValueChanged;
+            panelGeneral.Controls.Add(numMaxClipboards);
+            
+            Label lblClipboardsUnit = new Label();
+            lblClipboardsUnit.Text = "clipboards [4-1024]";
+            lblClipboardsUnit.Location = new Point(leftMargin + 170, yPos + 3);
+            lblClipboardsUnit.Size = new Size(120, 18);
+            lblClipboardsUnit.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            panelGeneral.Controls.Add(lblClipboardsUnit);
+            yPos += 30;
+            
+            // Save history across sessions
+            chkSaveHistory = new CheckBox();
+            chkSaveHistory.Text = "Save history across sessions";
+            chkSaveHistory.Location = new Point(leftMargin, yPos);
+            chkSaveHistory.Size = new Size(350, 20);
+            chkSaveHistory.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            chkSaveHistory.Checked = true;
+            chkSaveHistory.CheckedChanged += OnControlValueChanged;
+            panelGeneral.Controls.Add(chkSaveHistory);
+            yPos += 25;
+            
+            // Purge bitmap entries between sessions
+            chkPurgeBitmaps = new CheckBox();
+            chkPurgeBitmaps.Text = "Purge bitmap entries between sessions";
+            chkPurgeBitmaps.Location = new Point(leftMargin, yPos);
+            chkPurgeBitmaps.Size = new Size(350, 20);
+            chkPurgeBitmaps.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            chkPurgeBitmaps.Checked = false;
+            chkPurgeBitmaps.CheckedChanged += OnControlValueChanged;
+            panelGeneral.Controls.Add(chkPurgeBitmaps);
+            yPos += 25;
+            
+            // Multi-user support
+            chkMultiUser = new CheckBox();
+            chkMultiUser.Text = "Multi-user support";
+            chkMultiUser.Location = new Point(leftMargin, yPos);
+            chkMultiUser.Size = new Size(350, 20);
+            chkMultiUser.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            chkMultiUser.Checked = true;
+            chkMultiUser.CheckedChanged += OnControlValueChanged;
+            panelGeneral.Controls.Add(chkMultiUser);
+            yPos += 30;
+            
+            // Content type filters section
+            Label lblFilters = new Label();
+            lblFilters.Text = "Content Type Filters:";
+            lblFilters.Location = new Point(leftMargin, yPos);
+            lblFilters.Size = new Size(350, 18);
+            lblFilters.Font = new Font("Tahoma", 8.25F, FontStyle.Bold);
+            panelGeneral.Controls.Add(lblFilters);
+            yPos += 22;
+            
+            // Ignore text clipboard entries
+            chkIgnoreText = new CheckBox();
+            chkIgnoreText.Text = "Ignore text clipboard entries";
+            chkIgnoreText.Location = new Point(leftMargin + 10, yPos);
+            chkIgnoreText.Size = new Size(350, 20);
+            chkIgnoreText.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            chkIgnoreText.Checked = false;
+            chkIgnoreText.CheckedChanged += OnControlValueChanged;
+            panelGeneral.Controls.Add(chkIgnoreText);
+            yPos += 25;
+            
+            // Ignore bitmap clipboard entries
+            chkIgnoreBitmap = new CheckBox();
+            chkIgnoreBitmap.Text = "Ignore bitmap clipboard entries";
+            chkIgnoreBitmap.Location = new Point(leftMargin + 10, yPos);
+            chkIgnoreBitmap.Size = new Size(350, 20);
+            chkIgnoreBitmap.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            chkIgnoreBitmap.Checked = false;
+            chkIgnoreBitmap.CheckedChanged += OnControlValueChanged;
+            panelGeneral.Controls.Add(chkIgnoreBitmap);
+            yPos += 25;
+            
+            // Ignore file list clipboard entries
+            chkIgnoreFileList = new CheckBox();
+            chkIgnoreFileList.Text = "Ignore file list clipboard entries";
+            chkIgnoreFileList.Location = new Point(leftMargin + 10, yPos);
+            chkIgnoreFileList.Size = new Size(350, 20);
+            chkIgnoreFileList.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            chkIgnoreFileList.Checked = false;
+            chkIgnoreFileList.CheckedChanged += OnControlValueChanged;
+            panelGeneral.Controls.Add(chkIgnoreFileList);
+            yPos += 30;
+            
+            // Show icon in system tray
+            chkShowTrayIcon = new CheckBox();
+            chkShowTrayIcon.Text = "Show icon in system tray";
+            chkShowTrayIcon.Location = new Point(leftMargin, yPos);
+            chkShowTrayIcon.Size = new Size(350, 20);
+            chkShowTrayIcon.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            chkShowTrayIcon.Checked = true;
+            chkShowTrayIcon.CheckedChanged += OnShowTrayIconChanged;
+            panelGeneral.Controls.Add(chkShowTrayIcon);
+            yPos += 30;
+            
+            // System Tray Icon section (indented)
+            Label lblTrayIcon = new Label();
+            lblTrayIcon.Text = "System Tray Icon:";
+            lblTrayIcon.Location = new Point(leftMargin + 20, yPos);
+            lblTrayIcon.Size = new Size(100, 18);
+            lblTrayIcon.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            panelGeneral.Controls.Add(lblTrayIcon);
+            yPos += 22;
+            
+            // Previous icon button
+            btnPrevIcon = new Button();
+            btnPrevIcon.Text = "<";
+            btnPrevIcon.Location = new Point(leftMargin + 20, yPos);
+            btnPrevIcon.Size = new Size(30, 24);
+            btnPrevIcon.Font = new Font("Tahoma", 8.25F, FontStyle.Bold);
+            btnPrevIcon.Click += BtnPrevIcon_Click;
+            panelGeneral.Controls.Add(btnPrevIcon);
+            
+            // Icon preview
+            picTrayIcon = new PictureBox();
+            picTrayIcon.Location = new Point(leftMargin + 55, yPos);
+            picTrayIcon.Size = new Size(32, 32);
+            picTrayIcon.BorderStyle = BorderStyle.FixedSingle;
+            picTrayIcon.SizeMode = PictureBoxSizeMode.CenterImage;
+            panelGeneral.Controls.Add(picTrayIcon);
+            
+            // Next icon button
+            btnNextIcon = new Button();
+            btnNextIcon.Text = ">";
+            btnNextIcon.Location = new Point(leftMargin + 92, yPos);
+            btnNextIcon.Size = new Size(30, 24);
+            btnNextIcon.Font = new Font("Tahoma", 8.25F, FontStyle.Bold);
+            btnNextIcon.Click += BtnNextIcon_Click;
+            panelGeneral.Controls.Add(btnNextIcon);
+            yPos += 40;
+            
+            // Run ClipX on Startup
+            chkRunOnStartup = new CheckBox();
+            chkRunOnStartup.Text = "Run ClipX on Startup";
+            chkRunOnStartup.Location = new Point(leftMargin, yPos);
+            chkRunOnStartup.Size = new Size(350, 20);
+            chkRunOnStartup.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            chkRunOnStartup.Checked = false;
+            chkRunOnStartup.CheckedChanged += OnControlValueChanged;
+            panelGeneral.Controls.Add(chkRunOnStartup);
+            
+            // Update icon preview
+            UpdateIconPreview();
         }
         
         /// <summary>
@@ -445,9 +616,12 @@ namespace ClipManager
         /// </summary>
         private void BtnOK_Click(object sender, EventArgs e)
         {
-            // TODO: Implement save logic in later tasks
-            this.DialogResult = DialogResult.OK;
-            this.Close();
+            if (ValidateConfiguration())
+            {
+                SaveUIToConfiguration();
+                this.DialogResult = DialogResult.OK;
+                this.Close();
+            }
         }
         
         /// <summary>
@@ -455,8 +629,50 @@ namespace ClipManager
         /// </summary>
         private void BtnApply_Click(object sender, EventArgs e)
         {
-            // TODO: Implement save logic in later tasks
-            // For now, just enable the button when changes are made
+            if (ValidateConfiguration())
+            {
+                SaveUIToConfiguration();
+                btnApply.Enabled = false;
+            }
+        }
+        
+        /// <summary>
+        /// Saves UI values to the configuration object
+        /// </summary>
+        private void SaveUIToConfiguration()
+        {
+            // Save General tab values
+            config.MaxClipCount = (int)numMaxClipboards.Value;
+            config.SaveHistoryAcrossSessions = chkSaveHistory.Checked;
+            config.PurgeBitmapsBetweenSessions = chkPurgeBitmaps.Checked;
+            config.MultiUserSupport = chkMultiUser.Checked;
+            config.IgnoreText = chkIgnoreText.Checked;
+            config.IgnoreBitmap = chkIgnoreBitmap.Checked;
+            config.IgnoreFileList = chkIgnoreFileList.Checked;
+            config.ShowTrayIcon = chkShowTrayIcon.Checked;
+            config.SelectedTrayIconIndex = currentIconIndex;
+            config.RunOnStartup = chkRunOnStartup.Checked;
+            
+            // Save configuration through ConfigurationManager
+            try
+            {
+                configManager.Save(config);
+                
+                // Update clip history max count if it changed
+                if (clipHistory != null)
+                {
+                    clipHistory.SetMaxClipCount(config.MaxClipCount);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Failed to save configuration: " + ex.Message,
+                    "Save Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
         }
         
         /// <summary>
@@ -464,7 +680,6 @@ namespace ClipManager
         /// </summary>
         private void BtnExitClipX_Click(object sender, EventArgs e)
         {
-            // TODO: Implement save and exit logic in later tasks
             DialogResult result = MessageBox.Show(
                 "This will save configuration and exit ClipX. Continue?",
                 "Exit ClipX",
@@ -474,21 +689,114 @@ namespace ClipManager
             
             if (result == DialogResult.Yes)
             {
-                this.DialogResult = DialogResult.OK;
-                this.Close();
-                // Application exit will be handled by MainForm
+                if (ValidateConfiguration())
+                {
+                    SaveUIToConfiguration();
+                    this.DialogResult = DialogResult.OK;
+                    this.Close();
+                    // Application exit will be handled by MainForm
+                }
             }
         }
 
         /// <summary>
         /// Loads current configuration values into the form controls
         /// </summary>
-        private void LoadConfigurationValues()
+        private void LoadConfigurationToUI()
         {
-            numMaxClipCount.Value = config.MaxClipCount;
-            numMaxTrayMenuItems.Value = config.MaxTrayMenuItems;
+            // Load General tab values
+            numMaxClipboards.Value = config.MaxClipCount;
+            chkSaveHistory.Checked = config.SaveHistoryAcrossSessions;
+            chkPurgeBitmaps.Checked = config.PurgeBitmapsBetweenSessions;
+            chkMultiUser.Checked = config.MultiUserSupport;
             chkIgnoreText.Checked = config.IgnoreText;
             chkIgnoreBitmap.Checked = config.IgnoreBitmap;
+            chkIgnoreFileList.Checked = config.IgnoreFileList;
+            chkShowTrayIcon.Checked = config.ShowTrayIcon;
+            currentIconIndex = config.SelectedTrayIconIndex;
+            chkRunOnStartup.Checked = config.RunOnStartup;
+            
+            // Update icon preview and button states
+            UpdateIconPreview();
+            UpdateTrayIconControlsState();
+        }
+        
+        /// <summary>
+        /// Updates the icon preview picture box
+        /// </summary>
+        private void UpdateIconPreview()
+        {
+            try
+            {
+                Icon icon = IconManager.GetIcon(currentIconIndex);
+                if (icon != null)
+                {
+                    picTrayIcon.Image = icon.ToBitmap();
+                }
+            }
+            catch (Exception ex)
+            {
+                // If icon loading fails, just leave the preview empty
+                System.Diagnostics.Debug.WriteLine("Failed to load icon: " + ex.Message);
+            }
+        }
+        
+        /// <summary>
+        /// Updates the enabled state of tray icon controls
+        /// </summary>
+        private void UpdateTrayIconControlsState()
+        {
+            bool enabled = chkShowTrayIcon.Checked;
+            btnPrevIcon.Enabled = enabled;
+            btnNextIcon.Enabled = enabled;
+            picTrayIcon.Enabled = enabled;
+        }
+        
+        /// <summary>
+        /// Handles previous icon button click
+        /// </summary>
+        private void BtnPrevIcon_Click(object sender, EventArgs e)
+        {
+            int iconCount = IconManager.GetIconCount();
+            currentIconIndex--;
+            if (currentIconIndex < 0)
+            {
+                currentIconIndex = iconCount - 1;
+            }
+            UpdateIconPreview();
+            OnControlValueChanged(sender, e);
+        }
+        
+        /// <summary>
+        /// Handles next icon button click
+        /// </summary>
+        private void BtnNextIcon_Click(object sender, EventArgs e)
+        {
+            int iconCount = IconManager.GetIconCount();
+            currentIconIndex++;
+            if (currentIconIndex >= iconCount)
+            {
+                currentIconIndex = 0;
+            }
+            UpdateIconPreview();
+            OnControlValueChanged(sender, e);
+        }
+        
+        /// <summary>
+        /// Handles show tray icon checkbox change
+        /// </summary>
+        private void OnShowTrayIconChanged(object sender, EventArgs e)
+        {
+            UpdateTrayIconControlsState();
+            OnControlValueChanged(sender, e);
+        }
+        
+        /// <summary>
+        /// Handles any control value change to enable Apply button
+        /// </summary>
+        private void OnControlValueChanged(object sender, EventArgs e)
+        {
+            btnApply.Enabled = true;
         }
 
         /// <summary>
@@ -498,10 +806,10 @@ namespace ClipManager
         private bool ValidateConfiguration()
         {
             // Validate max clip count is within range
-            if (numMaxClipCount.Value < 1 || numMaxClipCount.Value > 1024)
+            if (numMaxClipboards.Value < 4 || numMaxClipboards.Value > 1024)
             {
                 MessageBox.Show(
-                    "Maximum clip count must be between 1 and 1024.",
+                    "Maximum clipboard count must be between 4 and 1024.",
                     "Validation Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
@@ -509,23 +817,11 @@ namespace ClipManager
                 return false;
             }
 
-            // Validate max tray menu items is within range
-            if (numMaxTrayMenuItems.Value < 1 || numMaxTrayMenuItems.Value > 1024)
-            {
-                MessageBox.Show(
-                    "Maximum tray menu items must be between 1 and 1024.",
-                    "Validation Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error
-                );
-                return false;
-            }
-
-            // Warn if both filters are enabled
-            if (chkIgnoreText.Checked && chkIgnoreBitmap.Checked)
+            // Warn if all content type filters are enabled
+            if (chkIgnoreText.Checked && chkIgnoreBitmap.Checked && chkIgnoreFileList.Checked)
             {
                 DialogResult result = MessageBox.Show(
-                    "Both text and bitmap filters are enabled. This will prevent all clipboard captures.\n\nDo you want to continue?",
+                    "All content type filters are enabled. This will prevent all clipboard captures.\n\nDo you want to continue?",
                     "Warning",
                     MessageBoxButtons.YesNo,
                     MessageBoxIcon.Warning

@@ -25,6 +25,7 @@ REM Compile all C# files
     ClipboardWriter.cs ^
     ClipSetManager.cs ^
     HotkeyManager.cs ^
+    IconManager.cs ^
     MainForm.cs ^
     SearchForm.cs ^
     Models\*.cs

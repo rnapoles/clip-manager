@@ -130,7 +130,8 @@
   - **Property 50: Selected tab visual highlight**
   - **Validates: Requirements 19.3**
 
-- [ ] 8. Implement General tab UI controls
+- [x] 8. Implement General tab UI controls
+
   - Add NumericUpDown for maximum clipboard count (4-1024)
   - Add CheckBox for "Save history across sessions"
   - Add CheckBox for "Purge bitmap entries between sessions"
