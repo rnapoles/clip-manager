@@ -24,6 +24,7 @@ namespace ClipManager
         
         // General tab controls
         private NumericUpDown numMaxClipboards;
+        private Label lblMaxClipboardsError;
         private CheckBox chkSaveHistory;
         private CheckBox chkPurgeBitmaps;
         private CheckBox chkMultiUser;
@@ -48,9 +49,12 @@ namespace ClipManager
         
         // Popup tab controls
         private NumericUpDown numMenuWidth;
+        private Label lblMenuWidthError;
         private CheckBox chkGraphicalMenuItems;
         private NumericUpDown numGraphicalWidth;
+        private Label lblGraphicalWidthError;
         private NumericUpDown numGraphicalHeight;
+        private Label lblGraphicalHeightError;
         private Label lblGraphicalWidth;
         private Label lblGraphicalHeight;
         private RadioButton radioLastClipboard;
@@ -384,6 +388,7 @@ namespace ClipManager
             numMaxClipboards.Value = 100;
             numMaxClipboards.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
             numMaxClipboards.ValueChanged += OnControlValueChanged;
+            numMaxClipboards.ValueChanged += NumMaxClipboards_ValueChanged;
             panelGeneral.Controls.Add(numMaxClipboards);
             
             Label lblClipboardsUnit = new Label();
@@ -392,7 +397,18 @@ namespace ClipManager
             lblClipboardsUnit.Size = new Size(120, 18);
             lblClipboardsUnit.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
             panelGeneral.Controls.Add(lblClipboardsUnit);
-            yPos += 30;
+            yPos += 25;
+            
+            // Error label for max clipboards
+            lblMaxClipboardsError = new Label();
+            lblMaxClipboardsError.Location = new Point(leftMargin + 105, yPos);
+            lblMaxClipboardsError.Size = new Size(270, 18);
+            lblMaxClipboardsError.Font = new Font("Tahoma", 7.5F, FontStyle.Regular);
+            lblMaxClipboardsError.ForeColor = Color.Red;
+            lblMaxClipboardsError.Text = "";
+            lblMaxClipboardsError.Visible = false;
+            panelGeneral.Controls.Add(lblMaxClipboardsError);
+            yPos += 5;
             
             // Save history across sessions
             chkSaveHistory = new CheckBox();
@@ -686,6 +702,7 @@ namespace ClipManager
             numMenuWidth.Value = 45;
             numMenuWidth.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
             numMenuWidth.ValueChanged += OnControlValueChanged;
+            numMenuWidth.ValueChanged += NumMenuWidth_ValueChanged;
             panelPopup.Controls.Add(numMenuWidth);
             
             Label lblMenuWidthUnit = new Label();
@@ -694,7 +711,18 @@ namespace ClipManager
             lblMenuWidthUnit.Size = new Size(100, 18);
             lblMenuWidthUnit.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
             panelPopup.Controls.Add(lblMenuWidthUnit);
-            yPos += 30;
+            yPos += 25;
+            
+            // Error label for menu width
+            lblMenuWidthError = new Label();
+            lblMenuWidthError.Location = new Point(leftMargin + labelWidth + 5, yPos);
+            lblMenuWidthError.Size = new Size(200, 18);
+            lblMenuWidthError.Font = new Font("Tahoma", 7.5F, FontStyle.Regular);
+            lblMenuWidthError.ForeColor = Color.Red;
+            lblMenuWidthError.Text = "";
+            lblMenuWidthError.Visible = false;
+            panelPopup.Controls.Add(lblMenuWidthError);
+            yPos += 5;
             
             // Use graphical menu items for bitmap entries
             chkGraphicalMenuItems = new CheckBox();
@@ -732,6 +760,7 @@ namespace ClipManager
             numGraphicalWidth.Value = 512;
             numGraphicalWidth.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
             numGraphicalWidth.ValueChanged += OnControlValueChanged;
+            numGraphicalWidth.ValueChanged += NumGraphicalWidth_ValueChanged;
             panelPopup.Controls.Add(numGraphicalWidth);
             
             Label lblGraphicalWidthUnit = new Label();
@@ -740,7 +769,18 @@ namespace ClipManager
             lblGraphicalWidthUnit.Size = new Size(100, 18);
             lblGraphicalWidthUnit.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
             panelPopup.Controls.Add(lblGraphicalWidthUnit);
-            yPos += 28;
+            yPos += 25;
+            
+            // Error label for graphical width
+            lblGraphicalWidthError = new Label();
+            lblGraphicalWidthError.Location = new Point(leftMargin + 145, yPos);
+            lblGraphicalWidthError.Size = new Size(200, 18);
+            lblGraphicalWidthError.Font = new Font("Tahoma", 7.5F, FontStyle.Regular);
+            lblGraphicalWidthError.ForeColor = Color.Red;
+            lblGraphicalWidthError.Text = "";
+            lblGraphicalWidthError.Visible = false;
+            panelPopup.Controls.Add(lblGraphicalWidthError);
+            yPos += 3;
             
             // Graphical height
             lblGraphicalHeight = new Label();
@@ -758,6 +798,7 @@ namespace ClipManager
             numGraphicalHeight.Value = 64;
             numGraphicalHeight.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
             numGraphicalHeight.ValueChanged += OnControlValueChanged;
+            numGraphicalHeight.ValueChanged += NumGraphicalHeight_ValueChanged;
             panelPopup.Controls.Add(numGraphicalHeight);
             
             Label lblGraphicalHeightUnit = new Label();
@@ -766,7 +807,18 @@ namespace ClipManager
             lblGraphicalHeightUnit.Size = new Size(100, 18);
             lblGraphicalHeightUnit.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
             panelPopup.Controls.Add(lblGraphicalHeightUnit);
-            yPos += 35;
+            yPos += 25;
+            
+            // Error label for graphical height
+            lblGraphicalHeightError = new Label();
+            lblGraphicalHeightError.Location = new Point(leftMargin + 145, yPos);
+            lblGraphicalHeightError.Size = new Size(200, 18);
+            lblGraphicalHeightError.Font = new Font("Tahoma", 7.5F, FontStyle.Regular);
+            lblGraphicalHeightError.ForeColor = Color.Red;
+            lblGraphicalHeightError.Text = "";
+            lblGraphicalHeightError.Visible = false;
+            panelPopup.Controls.Add(lblGraphicalHeightError);
+            yPos += 10;
             
             // Default item selection
             Label lblDefaultItem = new Label();
@@ -1303,11 +1355,120 @@ namespace ClipManager
         }
 
         /// <summary>
+        /// Handles max clipboards value change for real-time validation
+        /// </summary>
+        private void NumMaxClipboards_ValueChanged(object sender, EventArgs e)
+        {
+            ValidateNumericControl(numMaxClipboards, lblMaxClipboardsError, 4, 1024, "Must be between 4 and 1024");
+        }
+
+        /// <summary>
+        /// Handles menu width value change for real-time validation
+        /// </summary>
+        private void NumMenuWidth_ValueChanged(object sender, EventArgs e)
+        {
+            ValidateNumericControl(numMenuWidth, lblMenuWidthError, 5, 200, "Must be between 5 and 200");
+        }
+
+        /// <summary>
+        /// Handles graphical width value change for real-time validation
+        /// </summary>
+        private void NumGraphicalWidth_ValueChanged(object sender, EventArgs e)
+        {
+            ValidateNumericControl(numGraphicalWidth, lblGraphicalWidthError, 32, 1024, "Must be between 32 and 1024");
+        }
+
+        /// <summary>
+        /// Handles graphical height value change for real-time validation
+        /// </summary>
+        private void NumGraphicalHeight_ValueChanged(object sender, EventArgs e)
+        {
+            ValidateNumericControl(numGraphicalHeight, lblGraphicalHeightError, 16, 128, "Must be between 16 and 128");
+        }
+
+        /// <summary>
+        /// Validates a numeric control and displays inline error message
+        /// </summary>
+        /// <param name="control">The NumericUpDown control to validate</param>
+        /// <param name="errorLabel">The label to display error message</param>
+        /// <param name="min">Minimum valid value</param>
+        /// <param name="max">Maximum valid value</param>
+        /// <param name="errorMessage">Error message to display</param>
+        private void ValidateNumericControl(NumericUpDown control, Label errorLabel, decimal min, decimal max, string errorMessage)
+        {
+            if (control.Value < min || control.Value > max)
+            {
+                // Show error
+                errorLabel.Text = errorMessage;
+                errorLabel.Visible = true;
+                control.BackColor = Color.FromArgb(255, 230, 230); // Light red background
+            }
+            else
+            {
+                // Clear error
+                errorLabel.Text = "";
+                errorLabel.Visible = false;
+                control.BackColor = SystemColors.Window; // Normal background
+            }
+        }
+
+        /// <summary>
+        /// Validates all settings across all tabs
+        /// </summary>
+        /// <returns>True if all settings are valid, false otherwise</returns>
+        private bool ValidateAllSettings()
+        {
+            bool isValid = true;
+            
+            // Validate max clipboards
+            if (numMaxClipboards.Value < 4 || numMaxClipboards.Value > 1024)
+            {
+                ValidateNumericControl(numMaxClipboards, lblMaxClipboardsError, 4, 1024, "Must be between 4 and 1024");
+                isValid = false;
+            }
+            
+            // Validate menu width
+            if (numMenuWidth.Value < 5 || numMenuWidth.Value > 200)
+            {
+                ValidateNumericControl(numMenuWidth, lblMenuWidthError, 5, 200, "Must be between 5 and 200");
+                isValid = false;
+            }
+            
+            // Validate graphical width
+            if (numGraphicalWidth.Value < 32 || numGraphicalWidth.Value > 1024)
+            {
+                ValidateNumericControl(numGraphicalWidth, lblGraphicalWidthError, 32, 1024, "Must be between 32 and 1024");
+                isValid = false;
+            }
+            
+            // Validate graphical height
+            if (numGraphicalHeight.Value < 16 || numGraphicalHeight.Value > 128)
+            {
+                ValidateNumericControl(numGraphicalHeight, lblGraphicalHeightError, 16, 128, "Must be between 16 and 128");
+                isValid = false;
+            }
+            
+            return isValid;
+        }
+
+        /// <summary>
         /// Validates the configuration values
         /// </summary>
         /// <returns>True if valid, false otherwise</returns>
         private bool ValidateConfiguration()
         {
+            // First run ValidateAllSettings to show inline errors
+            if (!ValidateAllSettings())
+            {
+                MessageBox.Show(
+                    "Please correct the validation errors before saving.",
+                    "Validation Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+                return false;
+            }
+            
             // Validate max clip count is within range
             if (numMaxClipboards.Value < 4 || numMaxClipboards.Value > 1024)
             {
