@@ -453,8 +453,9 @@ namespace ClipManager
             exitItem.Click += ExitItem_Click;
             trayMenu.Items.Add(exitItem);
 
-            // Show the menu at cursor position
-            trayMenu.Show(Cursor.Position);
+            // Show the menu at calculated position
+            Point menuPosition = CalculatePopupPosition(trayMenu.Size);
+            trayMenu.Show(menuPosition);
         }
 
         /// <summary>
@@ -562,8 +563,9 @@ namespace ClipManager
                 }
             }
 
-            // Show the menu at cursor position
-            currentClipMenu.Show(Cursor.Position);
+            // Show the menu at calculated position
+            Point menuPosition = CalculatePopupPosition(currentClipMenu.Size);
+            currentClipMenu.Show(menuPosition);
 
             // Focus the search box if it was added
             if (searchBox != null)
@@ -1260,6 +1262,116 @@ namespace ClipManager
         {
             // Close the form, which will trigger OnFormClosing for cleanup
             this.Close();
+        }
+
+        /// <summary>
+        /// Calculates the popup position based on configuration settings
+        /// </summary>
+        /// <param name="menuSize">The size of the menu to be displayed</param>
+        /// <returns>The screen coordinates where the menu should appear</returns>
+        private Point CalculatePopupPosition(Size menuSize)
+        {
+            Point position = Point.Empty;
+
+            // Try caret position first if enabled
+            if (config.UseCaretPosition)
+            {
+                Point caretPosition;
+                if (CaretPositionDetector.TryGetCaretPosition(out caretPosition))
+                {
+                    position = caretPosition;
+                    // Adjust for screen bounds and return
+                    return AdjustPositionForScreenBounds(position, menuSize);
+                }
+                // If caret detection fails, fall through to configured position
+            }
+
+            // Use configured position mode
+            if (config.PopupPositionMode == PopupPosition.MousePosition)
+            {
+                // Get current mouse cursor position
+                position = Control.MousePosition;
+            }
+            else if (config.PopupPositionMode == PopupPosition.ScreenCorner)
+            {
+                // Get screen corner position based on configuration
+                position = GetScreenCornerPosition(config.PopupScreenCorner);
+            }
+
+            // Adjust position to keep menu on screen
+            return AdjustPositionForScreenBounds(position, menuSize);
+        }
+
+        /// <summary>
+        /// Gets the screen coordinates for a specific screen corner
+        /// </summary>
+        /// <param name="corner">The screen corner to get coordinates for</param>
+        /// <returns>The screen coordinates of the specified corner</returns>
+        private Point GetScreenCornerPosition(ScreenCorner corner)
+        {
+            // Get the working area of the primary screen (excludes taskbar)
+            Rectangle workingArea = Screen.PrimaryScreen.WorkingArea;
+
+            switch (corner)
+            {
+                case ScreenCorner.TopLeft:
+                    return new Point(workingArea.Left, workingArea.Top);
+
+                case ScreenCorner.TopRight:
+                    return new Point(workingArea.Right, workingArea.Top);
+
+                case ScreenCorner.BottomLeft:
+                    return new Point(workingArea.Left, workingArea.Bottom);
+
+                case ScreenCorner.BottomRight:
+                    return new Point(workingArea.Right, workingArea.Bottom);
+
+                default:
+                    // Default to top-left if unknown corner
+                    return new Point(workingArea.Left, workingArea.Top);
+            }
+        }
+
+        /// <summary>
+        /// Adjusts menu position to ensure it stays within screen bounds
+        /// </summary>
+        /// <param name="position">The desired menu position</param>
+        /// <param name="menuSize">The size of the menu</param>
+        /// <returns>Adjusted position that keeps menu fully visible on screen</returns>
+        private Point AdjustPositionForScreenBounds(Point position, Size menuSize)
+        {
+            // Get the screen that contains the position point
+            Screen screen = Screen.FromPoint(position);
+            Rectangle workingArea = screen.WorkingArea;
+
+            // Calculate the menu bounds if placed at the desired position
+            Rectangle menuBounds = new Rectangle(position, menuSize);
+
+            // Adjust X coordinate if menu extends beyond right edge
+            if (menuBounds.Right > workingArea.Right)
+            {
+                position.X = workingArea.Right - menuSize.Width;
+            }
+
+            // Adjust X coordinate if menu extends beyond left edge
+            if (position.X < workingArea.Left)
+            {
+                position.X = workingArea.Left;
+            }
+
+            // Adjust Y coordinate if menu extends beyond bottom edge
+            if (menuBounds.Bottom > workingArea.Bottom)
+            {
+                position.Y = workingArea.Bottom - menuSize.Height;
+            }
+
+            // Adjust Y coordinate if menu extends beyond top edge
+            if (position.Y < workingArea.Top)
+            {
+                position.Y = workingArea.Top;
+            }
+
+            return position;
         }
 
         /// <summary>

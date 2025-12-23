@@ -369,7 +369,7 @@
   - **Property 36: Separate search window without hotkey option**
   - **Validates: Requirements 14.3**
 
-- [ ] 23. Implement popup positioning logic
+- [x] 23. Implement popup positioning logic
 
   - Implement mouse position popup placement
   - Implement screen corner popup placement for all four corners
