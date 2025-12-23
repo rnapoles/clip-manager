@@ -175,7 +175,8 @@
   - Hide plugin tab
   - _Requirements: 19.1_
 
-- [ ] 12. Implement button bar (OK, Cancel, Apply, Exit ClipX)
+- [x] 12. Implement button bar (OK, Cancel, Apply, Exit ClipX)
+
   - Add OK button that saves and closes form
   - Add Cancel button that discards changes and closes form
   - Add Apply button that saves without closing form
@@ -199,7 +200,8 @@
   - **Property 46: Exit ClipX saves and terminates**
   - **Validates: Requirements 17.5**
 
-- [ ] 13. Implement LoadConfigurationToUI method
+- [x] 13. Implement LoadConfigurationToUI method
+
   - Load all configuration values into General tab controls
   - Load all hotkey configurations into Hotkeys tab controls
   - Load all popup settings into Popup tab controls

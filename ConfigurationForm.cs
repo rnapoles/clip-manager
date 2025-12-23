@@ -1100,8 +1100,8 @@ namespace ClipManager
         /// </summary>
         private void LoadConfigurationToUI()
         {
-            // Load General tab values
-            numMaxClipboards.Value = config.MaxClipCount;
+            // Load General tab values with safe defaults
+            numMaxClipboards.Value = Math.Max(4, Math.Min(1024, config.MaxClipCount));
             chkSaveHistory.Checked = config.SaveHistoryAcrossSessions;
             chkPurgeBitmaps.Checked = config.PurgeBitmapsBetweenSessions;
             chkMultiUser.Checked = config.MultiUserSupport;
@@ -1109,23 +1109,43 @@ namespace ClipManager
             chkIgnoreBitmap.Checked = config.IgnoreBitmap;
             chkIgnoreFileList.Checked = config.IgnoreFileList;
             chkShowTrayIcon.Checked = config.ShowTrayIcon;
-            currentIconIndex = config.SelectedTrayIconIndex;
+            currentIconIndex = Math.Max(0, Math.Min(IconManager.GetIconCount() - 1, config.SelectedTrayIconIndex));
             chkRunOnStartup.Checked = config.RunOnStartup;
             
-            // Load Hotkeys tab values
-            txtPrimaryPaste.SetHotkeyConfig(config.PrimaryPasteHotkey);
-            txtSecondaryPaste.SetHotkeyConfig(config.SecondaryPasteHotkey);
-            txtSearchHistory.SetHotkeyConfig(config.SearchHotkey);
-            txtNavigate.SetHotkeyConfig(config.NavigateHotkey);
-            txtGoogleSearch.SetHotkeyConfig(config.GoogleSearchHotkey);
+            // Load Hotkeys tab values with null checks
+            if (config.PrimaryPasteHotkey != null)
+                txtPrimaryPaste.SetHotkeyConfig(config.PrimaryPasteHotkey);
+            else
+                txtPrimaryPaste.SetHotkeyConfig(new HotkeyConfig(Keys.Insert, KeyModifiers.Control | KeyModifiers.Shift));
+                
+            if (config.SecondaryPasteHotkey != null)
+                txtSecondaryPaste.SetHotkeyConfig(config.SecondaryPasteHotkey);
+            else
+                txtSecondaryPaste.SetHotkeyConfig(new HotkeyConfig(Keys.V, KeyModifiers.Control | KeyModifiers.Shift));
+                
+            if (config.SearchHotkey != null)
+                txtSearchHistory.SetHotkeyConfig(config.SearchHotkey);
+            else
+                txtSearchHistory.SetHotkeyConfig(new HotkeyConfig(Keys.F3, KeyModifiers.Control | KeyModifiers.Shift));
+                
+            if (config.NavigateHotkey != null)
+                txtNavigate.SetHotkeyConfig(config.NavigateHotkey);
+            else
+                txtNavigate.SetHotkeyConfig(new HotkeyConfig(Keys.N, KeyModifiers.Control | KeyModifiers.Shift));
+                
+            if (config.GoogleSearchHotkey != null)
+                txtGoogleSearch.SetHotkeyConfig(config.GoogleSearchHotkey);
+            else
+                txtGoogleSearch.SetHotkeyConfig(new HotkeyConfig(Keys.G, KeyModifiers.Control | KeyModifiers.Shift));
+                
             chkAutoQuotes.Checked = config.GoogleSearchAutoQuotes;
             chkAutoNavigate.Checked = config.GoogleSearchAutoNavigate;
             
-            // Load Popup tab values
-            numMenuWidth.Value = config.MenuWidthChars;
+            // Load Popup tab values with range validation
+            numMenuWidth.Value = Math.Max(5, Math.Min(200, config.MenuWidthChars));
             chkGraphicalMenuItems.Checked = config.UseGraphicalMenuItems;
-            numGraphicalWidth.Value = config.GraphicalItemWidth;
-            numGraphicalHeight.Value = config.GraphicalItemHeight;
+            numGraphicalWidth.Value = Math.Max(32, Math.Min(1024, config.GraphicalItemWidth));
+            numGraphicalHeight.Value = Math.Max(16, Math.Min(128, config.GraphicalItemHeight));
             radioLastClipboard.Checked = (config.DefaultItem == DefaultMenuItem.LastClipboard);
             radioSecondToLast.Checked = (config.DefaultItem == DefaultMenuItem.SecondToLastClipboard);
             chkAddSearchItem.Checked = config.AddSearchItemWithHotkey;
@@ -1147,6 +1167,10 @@ namespace ClipManager
                     break;
                 case ScreenCorner.BottomRight:
                     radioBottomRight.Checked = true;
+                    break;
+                default:
+                    // Default to TopLeft if invalid value
+                    radioTopLeft.Checked = true;
                     break;
             }
             
