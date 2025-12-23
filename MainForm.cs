@@ -22,6 +22,7 @@ namespace ClipManager
         private HotkeyManager hotkeyManager;
         private ClipboardWriter clipboardWriter;
         private ClipSetManager clipSetManager;
+        private HistoryManager historyManager;
         private Timer menuCloseTimer;
         
         private static readonly string HistoryFilePath = Path.Combine("data", "history.xml");
@@ -198,12 +199,13 @@ namespace ClipManager
         {
             clipHistory = new ClipHistory(config.MaxClipCount);
             clipSetManager = new ClipSetManager();
+            historyManager = new HistoryManager(clipSetManager, config);
             
             // Subscribe to auto-save event
             clipHistory.AutoSaveRequested += ClipHistory_AutoSaveRequested;
             
-            // Auto-load history from file
-            AutoLoadHistory();
+            // Auto-load history from file using HistoryManager
+            historyManager.LoadHistory(clipHistory);
         }
 
         /// <summary>
@@ -763,64 +765,13 @@ namespace ClipManager
         }
 
         /// <summary>
-        /// Auto-loads clipboard history from ./data/history.xml on startup
-        /// </summary>
-        private void AutoLoadHistory()
-        {
-            try
-            {
-                if (File.Exists(HistoryFilePath))
-                {
-                    List<ClipItem> loadedClips = clipSetManager.LoadClipSet(HistoryFilePath);
-                    
-                    if (loadedClips != null && loadedClips.Count > 0)
-                    {
-                        // Load clips into history
-                        foreach (var clip in loadedClips)
-                        {
-                            clipHistory.AddClip(clip);
-                        }
-                        
-                        // Reset the auto-save counter since we just loaded
-                        clipHistory.ResetAutoSaveCounter();
-                        
-                        Console.WriteLine("Auto-loaded {0} clips from history", loadedClips.Count);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("Failed to auto-load history: {0}", ex.Message);
-                // Continue without history - not a critical error
-            }
-        }
-
-        /// <summary>
-        /// Auto-saves clipboard history to ./data/history.xml
+        /// Auto-saves clipboard history using HistoryManager
         /// </summary>
         private void AutoSaveHistory()
         {
             try
             {
-                // Ensure data directory exists
-                string directory = Path.GetDirectoryName(HistoryFilePath);
-                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-                {
-                    Directory.CreateDirectory(directory);
-                }
-
-                var clips = clipHistory.GetClips();
-                bool success = clipSetManager.SaveClipSet(HistoryFilePath, clips);
-                
-                if (success)
-                {
-                    clipHistory.ResetAutoSaveCounter();
-                    Console.WriteLine("Auto-saved {0} clips to history", clips.Count);
-                }
-                else
-                {
-                    Console.WriteLine("Failed to auto-save history");
-                }
+                historyManager.SaveHistory(clipHistory);
             }
             catch (Exception ex)
             {

@@ -240,7 +240,8 @@
   - **Property 48: File system error handling**
   - **Validates: Requirements 18.5**
 
-- [ ] 17. Implement history management features
+- [x] 17. Implement history management features
+
   - Update ClipHistory to support SetMaxClipCount with trimming
   - Implement history persistence based on SaveHistoryAcrossSessions setting
   - Implement bitmap purging based on PurgeBitmapsBetweenSessions setting

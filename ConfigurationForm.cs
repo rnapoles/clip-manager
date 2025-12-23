@@ -13,6 +13,8 @@ namespace ClipManager
         private Configuration config;
         private ConfigurationManager configManager;
         private ClipHistory clipHistory;
+        private ClipSetManager clipSetManager;
+        private bool originalMultiUserSupport;
         
         // Tab navigation controls
         private ListBox tabListBox;
@@ -118,7 +120,9 @@ namespace ClipManager
             
             this.configManager = configManager;
             this.clipHistory = clipHistory;
+            this.clipSetManager = new ClipSetManager();
             this.currentIconIndex = currentConfig.SelectedTrayIconIndex;
+            this.originalMultiUserSupport = currentConfig.MultiUserSupport;
             
             InitializeComponents();
             LoadConfigurationToUI();
@@ -1080,6 +1084,11 @@ namespace ClipManager
             config.MaxClipCount = (int)numMaxClipboards.Value;
             config.SaveHistoryAcrossSessions = chkSaveHistory.Checked;
             config.PurgeBitmapsBetweenSessions = chkPurgeBitmaps.Checked;
+            
+            // Check if MultiUserSupport is changing
+            bool multiUserSupportChanged = config.MultiUserSupport != chkMultiUser.Checked;
+            bool newMultiUserSupport = chkMultiUser.Checked;
+            
             config.MultiUserSupport = chkMultiUser.Checked;
             config.IgnoreText = chkIgnoreText.Checked;
             config.IgnoreBitmap = chkIgnoreBitmap.Checked;
@@ -1116,6 +1125,33 @@ namespace ClipManager
                 config.PopupScreenCorner = ScreenCorner.BottomLeft;
             else if (radioBottomRight.Checked)
                 config.PopupScreenCorner = ScreenCorner.BottomRight;
+            
+            // Migrate history if MultiUserSupport changed
+            if (multiUserSupportChanged)
+            {
+                HistoryManager historyManager = new HistoryManager(clipSetManager, config);
+                bool migrationSuccess = historyManager.MigrateHistoryLocation(originalMultiUserSupport, newMultiUserSupport);
+                
+                if (!migrationSuccess)
+                {
+                    DialogResult result = MessageBox.Show(
+                        "Failed to migrate history to new storage location. Continue saving configuration?",
+                        "Migration Warning",
+                        MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Warning
+                    );
+                    
+                    if (result == DialogResult.No)
+                    {
+                        throw new Exception("History migration failed");
+                    }
+                }
+                else
+                {
+                    // Update the original value for future comparisons
+                    originalMultiUserSupport = newMultiUserSupport;
+                }
+            }
             
             // Save configuration through ConfigurationManager with error handling
             string errorMessage;
