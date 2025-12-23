@@ -177,7 +177,8 @@ namespace ClipManager
             tabListBox.Items.Add("General");
             tabListBox.Items.Add("Hotkeys");
             tabListBox.Items.Add("Popup");
-            tabListBox.Items.Add("Plugins");
+            // Plugins tab hidden for now - will be enabled in future
+            // tabListBox.Items.Add("Plugins");
             tabListBox.SelectedIndexChanged += TabListBox_SelectedIndexChanged;
             tabListBox.DrawMode = DrawMode.OwnerDrawFixed;
             tabListBox.ItemHeight = 20;
@@ -910,7 +911,7 @@ namespace ClipManager
             panelPlugins.Controls.Add(lblTitle);
             
             Label lblPlaceholder = new Label();
-            lblPlaceholder.Text = "Plugin management will be available here in task 11.";
+            lblPlaceholder.Text = "Plugin management functionality will be available in a future update.";
             lblPlaceholder.Location = new Point(10, 35);
             lblPlaceholder.Size = new Size(375, 30);
             lblPlaceholder.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);

@@ -168,7 +168,8 @@
   - Wire up event handlers for conditional visibility
   - _Requirements: 10.1, 11.1, 11.2, 12.1, 13.1, 14.1, 15.1, 15.2, 15.5_
 
-- [ ] 11. Implement Plugins tab placeholder
+- [x] 11. Implement Plugins tab placeholder
+
   - Add placeholder label indicating plugins functionality
   - Set up panel structure for future plugin configuration
   - Hide plugin tab
