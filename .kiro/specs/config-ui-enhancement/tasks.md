@@ -97,7 +97,8 @@
   - **Property 19: Hotkey format display**
   - **Validates: Requirements 8.2**
 
-- [ ] 6. Create CaretPositionDetector for caret position detection
+- [x] 6. Create CaretPositionDetector for caret position detection
+
   - Implement TryGetCaretPosition using Win32 GetGUIThreadInfo API
   - Implement IsCaretPositionAvailable to check if detection is possible
   - Convert window coordinates to screen coordinates using ClientToScreen
@@ -112,7 +113,8 @@
   - **Property 40: Caret fallback to configured position**
   - **Validates: Requirements 16.2**
 
-- [ ] 7. Redesign ConfigurationForm with tabbed interface
+- [x] 7. Redesign ConfigurationForm with tabbed interface
+
   - Create left-side ListBox styled as tab navigation
   - Create Panel controls for each tab (General, Hotkeys, Popup, Plugins)
   - Implement InitializeTabControl to set up tab navigation

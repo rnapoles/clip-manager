@@ -402,3 +402,4 @@ FodyWeavers.xsd
 *.dll
 *.obj
 data
+/*.txt

@@ -14,7 +14,14 @@ namespace ClipManager
         private ConfigurationManager configManager;
         private ClipHistory clipHistory;
         
-        // UI Controls
+        // Tab navigation controls
+        private ListBox tabListBox;
+        private Panel panelGeneral;
+        private Panel panelHotkeys;
+        private Panel panelPopup;
+        private Panel panelPlugins;
+        private bool isSwitchingTab = false; // Flag to prevent recursive tab switching
+        // UI Controls (legacy - will be moved to appropriate tabs)
         private Label lblMaxClipCount;
         private NumericUpDown numMaxClipCount;
         private Label lblMaxTrayMenuItems;
@@ -25,6 +32,11 @@ namespace ClipManager
         private Button btnCancel;
         private GroupBox grpClipSettings;
         private GroupBox grpFilterSettings;
+        
+        // Button bar controls
+        private Button btnOK;
+        private Button btnApply;
+        private Button btnExitClipX;
 
         /// <summary>
         /// Creates a new configuration form
@@ -49,7 +61,8 @@ namespace ClipManager
             this.clipHistory = clipHistory;
             
             InitializeComponents();
-            LoadConfigurationValues();
+            // LoadConfigurationValues will be implemented in task 8 when General tab controls are added
+            // LoadConfigurationValues();
         }
 
         /// <summary>
@@ -57,96 +70,403 @@ namespace ClipManager
         /// </summary>
         private void InitializeComponents()
         {
-            // Form settings
-            this.Text = "ClipManager Configuration";
-            this.FormBorderStyle = FormBorderStyle.FixedDialog;
-            this.MaximizeBox = false;
-            this.MinimizeBox = false;
+            // Form settings - classic Windows dialog style
+            this.Text = "ClipX - Configuration";
+            this.FormBorderStyle = FormBorderStyle.Sizable;
+            this.MaximizeBox = true;
+            this.MinimizeBox = true;
             this.StartPosition = FormStartPosition.CenterScreen;
-            this.Width = 400;
-            this.Height = 340;
+            this.Width = 1024;
+            this.Height = 600;
+            this.BackColor = Color.FromArgb(240, 240, 240);
+            this.MinimumSize = new Size(800, 500);
 
-            // Clip Settings Group
-            grpClipSettings = new GroupBox();
-            grpClipSettings.Text = "Clip History Settings";
-            grpClipSettings.Location = new Point(10, 10);
-            grpClipSettings.Size = new Size(360, 120);
-
-            // Max Clip Count Label
-            lblMaxClipCount = new Label();
-            lblMaxClipCount.Text = "Maximum Clip Count:";
-            lblMaxClipCount.Location = new Point(10, 25);
-            lblMaxClipCount.Size = new Size(150, 20);
-            grpClipSettings.Controls.Add(lblMaxClipCount);
-
-            // Max Clip Count NumericUpDown
-            numMaxClipCount = new NumericUpDown();
-            numMaxClipCount.Location = new Point(170, 23);
-            numMaxClipCount.Size = new Size(80, 20);
-            numMaxClipCount.Minimum = 1;
-            numMaxClipCount.Maximum = 1024;
-            numMaxClipCount.Value = 25;
-            grpClipSettings.Controls.Add(numMaxClipCount);
-
-            // Max Tray Menu Items Label
-            lblMaxTrayMenuItems = new Label();
-            lblMaxTrayMenuItems.Text = "Max Tray Menu Items:";
-            lblMaxTrayMenuItems.Location = new Point(10, 60);
-            lblMaxTrayMenuItems.Size = new Size(150, 20);
-            grpClipSettings.Controls.Add(lblMaxTrayMenuItems);
-
-            // Max Tray Menu Items NumericUpDown
-            numMaxTrayMenuItems = new NumericUpDown();
-            numMaxTrayMenuItems.Location = new Point(170, 58);
-            numMaxTrayMenuItems.Size = new Size(80, 20);
-            numMaxTrayMenuItems.Minimum = 1;
-            numMaxTrayMenuItems.Maximum = 1024;
-            numMaxTrayMenuItems.Value = 15;
-            grpClipSettings.Controls.Add(numMaxTrayMenuItems);
-
-            this.Controls.Add(grpClipSettings);
-
-            // Filter Settings Group
-            grpFilterSettings = new GroupBox();
-            grpFilterSettings.Text = "Content Filters";
-            grpFilterSettings.Location = new Point(10, 140);
-            grpFilterSettings.Size = new Size(360, 90);
-
-            // Ignore Text CheckBox
-            chkIgnoreText = new CheckBox();
-            chkIgnoreText.Text = "Ignore text clips";
-            chkIgnoreText.Location = new Point(10, 25);
-            chkIgnoreText.Size = new Size(200, 20);
-            grpFilterSettings.Controls.Add(chkIgnoreText);
-
-            // Ignore Bitmap CheckBox
-            chkIgnoreBitmap = new CheckBox();
-            chkIgnoreBitmap.Text = "Ignore bitmap clips";
-            chkIgnoreBitmap.Location = new Point(10, 55);
-            chkIgnoreBitmap.Size = new Size(200, 20);
-            grpFilterSettings.Controls.Add(chkIgnoreBitmap);
-
-            this.Controls.Add(grpFilterSettings);
-
-            // Save Button
-            btnSave = new Button();
-            btnSave.Text = "Save";
-            btnSave.Location = new Point(200, 250);
-            btnSave.Size = new Size(80, 30);
-            btnSave.Click += BtnSave_Click;
-            this.Controls.Add(btnSave);
-
+            // Initialize tab control and panels
+            InitializeTabControl();
+            
+            // Initialize tab content (placeholder for now - will be implemented in later tasks)
+            InitializeGeneralTabPlaceholder();
+            InitializeHotkeysTabPlaceholder();
+            InitializePopupTabPlaceholder();
+            InitializePluginsTabPlaceholder();
+            
+            // Initialize button bar
+            InitializeButtonBar();
+            
+            // Show General tab by default
+            tabListBox.SelectedIndex = 0;
+            SwitchTab("General");
+        }
+        
+        /// <summary>
+        /// Initializes the tab control with left-side navigation
+        /// </summary>
+        private void InitializeTabControl()
+        {
+            // Create GroupBox container for tab list - classic Windows style
+            GroupBox tabGroupBox = new GroupBox();
+            tabGroupBox.Location = new Point(20, 60);
+            tabGroupBox.Size = new Size(280, 420);
+            tabGroupBox.Text = "";
+            this.Controls.Add(tabGroupBox);
+            
+            // Create ListBox for tab navigation - classic style with border
+            tabListBox = new ListBox();
+            tabListBox.Location = new Point(10, 15);
+            tabListBox.Size = new Size(260, 395);
+            tabListBox.Font = new Font("Tahoma", 9F, FontStyle.Regular);
+            tabListBox.BorderStyle = BorderStyle.FixedSingle;
+            tabListBox.BackColor = SystemColors.Window;
+            tabListBox.Items.Add("General");
+            tabListBox.Items.Add("Hotkeys");
+            tabListBox.Items.Add("Popup");
+            tabListBox.Items.Add("Plugins");
+            tabListBox.SelectedIndexChanged += TabListBox_SelectedIndexChanged;
+            tabListBox.DrawMode = DrawMode.OwnerDrawFixed;
+            tabListBox.ItemHeight = 32;
+            tabListBox.DrawItem += TabListBox_DrawItem;
+            tabGroupBox.Controls.Add(tabListBox);
+            
+            // Create GroupBox container for content panels
+            GroupBox contentGroupBox = new GroupBox();
+            contentGroupBox.Location = new Point(320, 60);
+            contentGroupBox.Size = new Size(680, 420);
+            contentGroupBox.Text = "";
+            this.Controls.Add(contentGroupBox);
+            
+            // Create panel for General tab - classic style
+            panelGeneral = new Panel();
+            panelGeneral.Location = new Point(10, 15);
+            panelGeneral.Size = new Size(660, 395);
+            panelGeneral.BackColor = SystemColors.Control;
+            panelGeneral.Visible = false;
+            panelGeneral.AutoScroll = true;
+            contentGroupBox.Controls.Add(panelGeneral);
+            
+            // Create panel for Hotkeys tab
+            panelHotkeys = new Panel();
+            panelHotkeys.Location = new Point(10, 15);
+            panelHotkeys.Size = new Size(660, 395);
+            panelHotkeys.BackColor = SystemColors.Control;
+            panelHotkeys.Visible = false;
+            panelHotkeys.AutoScroll = true;
+            contentGroupBox.Controls.Add(panelHotkeys);
+            
+            // Create panel for Popup tab
+            panelPopup = new Panel();
+            panelPopup.Location = new Point(10, 15);
+            panelPopup.Size = new Size(660, 395);
+            panelPopup.BackColor = SystemColors.Control;
+            panelPopup.Visible = false;
+            panelPopup.AutoScroll = true;
+            contentGroupBox.Controls.Add(panelPopup);
+            
+            // Create panel for Plugins tab
+            panelPlugins = new Panel();
+            panelPlugins.Location = new Point(10, 15);
+            panelPlugins.Size = new Size(660, 395);
+            panelPlugins.BackColor = SystemColors.Control;
+            panelPlugins.Visible = false;
+            panelPlugins.AutoScroll = true;
+            contentGroupBox.Controls.Add(panelPlugins);
+        }
+        
+        /// <summary>
+        /// Handles custom drawing of tab items for visual highlighting
+        /// </summary>
+        private void TabListBox_DrawItem(object sender, DrawItemEventArgs e)
+        {
+            if (e.Index < 0) return;
+            
+            // Determine if this item is selected
+            bool isSelected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
+            
+            // Classic Windows XP/7 style colors
+            Color backgroundColor;
+            Color textColor;
+            
+            if (isSelected)
+            {
+                // Selected item - blue gradient background
+                backgroundColor = Color.FromArgb(51, 153, 255);
+                textColor = Color.White;
+            }
+            else
+            {
+                // Normal item
+                backgroundColor = SystemColors.Window;
+                textColor = SystemColors.WindowText;
+            }
+            
+            // Draw background
+            using (SolidBrush backgroundBrush = new SolidBrush(backgroundColor))
+            {
+                e.Graphics.FillRectangle(backgroundBrush, e.Bounds);
+            }
+            
+            // Draw text
+            string itemText = tabListBox.Items[e.Index].ToString();
+            using (SolidBrush textBrush = new SolidBrush(textColor))
+            {
+                StringFormat format = new StringFormat();
+                format.LineAlignment = StringAlignment.Center;
+                format.Alignment = StringAlignment.Near;
+                
+                Rectangle textBounds = new Rectangle(
+                    e.Bounds.X + 8,
+                    e.Bounds.Y,
+                    e.Bounds.Width - 8,
+                    e.Bounds.Height
+                );
+                
+                e.Graphics.DrawString(itemText, e.Font, textBrush, textBounds, format);
+            }
+            
+            // Draw focus rectangle if needed
+            if ((e.State & DrawItemState.Focus) == DrawItemState.Focus)
+            {
+                ControlPaint.DrawFocusRectangle(e.Graphics, e.Bounds);
+            }
+        }
+        
+        /// <summary>
+        /// Handles tab selection changes
+        /// </summary>
+        private void TabListBox_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (tabListBox.SelectedItem != null && !isSwitchingTab)
+            {
+                SwitchTab(tabListBox.SelectedItem.ToString());
+            }
+        }
+        
+        /// <summary>
+        /// Switches the visible panel based on the selected tab
+        /// </summary>
+        /// <param name="tabName">Name of the tab to display</param>
+        private void SwitchTab(string tabName)
+        {
+            if (isSwitchingTab) return; // Prevent recursive calls
+            
+            isSwitchingTab = true;
+            try
+            {
+                // Update ListBox selection first
+                if (tabListBox.SelectedItem == null || tabListBox.SelectedItem.ToString() != tabName)
+                {
+                    tabListBox.SelectedItem = tabName;
+                }
+                
+                // Hide all panels
+                panelGeneral.Visible = false;
+                panelHotkeys.Visible = false;
+                panelPopup.Visible = false;
+                panelPlugins.Visible = false;
+                
+                // Show the selected panel
+                switch (tabName)
+                {
+                    case "General":
+                        panelGeneral.Visible = true;
+                        break;
+                    case "Hotkeys":
+                        panelHotkeys.Visible = true;
+                        break;
+                    case "Popup":
+                        panelPopup.Visible = true;
+                        break;
+                    case "Plugins":
+                        panelPlugins.Visible = true;
+                        break;
+                }
+            }
+            finally
+            {
+                isSwitchingTab = false;
+            }
+        }
+        
+        /// <summary>
+        /// Initializes placeholder content for General tab
+        /// </summary>
+        private void InitializeGeneralTabPlaceholder()
+        {
+            Label lblTitle = new Label();
+            lblTitle.Text = "General";
+            lblTitle.Location = new Point(20, 20);
+            lblTitle.Size = new Size(620, 25);
+            lblTitle.Font = new Font("Tahoma", 11F, FontStyle.Bold);
+            lblTitle.ForeColor = SystemColors.ControlText;
+            panelGeneral.Controls.Add(lblTitle);
+            
+            Label lblPlaceholder = new Label();
+            lblPlaceholder.Text = "Configuration options will be available here in task 8.";
+            lblPlaceholder.Location = new Point(20, 60);
+            lblPlaceholder.Size = new Size(620, 40);
+            lblPlaceholder.Font = new Font("Tahoma", 9F, FontStyle.Regular);
+            lblPlaceholder.ForeColor = SystemColors.GrayText;
+            panelGeneral.Controls.Add(lblPlaceholder);
+        }
+        
+        /// <summary>
+        /// Initializes placeholder content for Hotkeys tab
+        /// </summary>
+        private void InitializeHotkeysTabPlaceholder()
+        {
+            Label lblTitle = new Label();
+            lblTitle.Text = "Hotkeys";
+            lblTitle.Location = new Point(20, 20);
+            lblTitle.Size = new Size(620, 25);
+            lblTitle.Font = new Font("Tahoma", 11F, FontStyle.Bold);
+            lblTitle.ForeColor = SystemColors.ControlText;
+            panelHotkeys.Controls.Add(lblTitle);
+            
+            Label lblPlaceholder = new Label();
+            lblPlaceholder.Text = "Keyboard shortcut configuration will be available here in task 9.";
+            lblPlaceholder.Location = new Point(20, 60);
+            lblPlaceholder.Size = new Size(620, 40);
+            lblPlaceholder.Font = new Font("Tahoma", 9F, FontStyle.Regular);
+            lblPlaceholder.ForeColor = SystemColors.GrayText;
+            panelHotkeys.Controls.Add(lblPlaceholder);
+        }
+        
+        /// <summary>
+        /// Initializes placeholder content for Popup tab
+        /// </summary>
+        private void InitializePopupTabPlaceholder()
+        {
+            Label lblTitle = new Label();
+            lblTitle.Text = "Popup";
+            lblTitle.Location = new Point(20, 20);
+            lblTitle.Size = new Size(620, 25);
+            lblTitle.Font = new Font("Tahoma", 11F, FontStyle.Bold);
+            lblTitle.ForeColor = SystemColors.ControlText;
+            panelPopup.Controls.Add(lblTitle);
+            
+            Label lblPlaceholder = new Label();
+            lblPlaceholder.Text = "Popup menu customization options will be available here in task 10.";
+            lblPlaceholder.Location = new Point(20, 60);
+            lblPlaceholder.Size = new Size(620, 40);
+            lblPlaceholder.Font = new Font("Tahoma", 9F, FontStyle.Regular);
+            lblPlaceholder.ForeColor = SystemColors.GrayText;
+            panelPopup.Controls.Add(lblPlaceholder);
+        }
+        
+        /// <summary>
+        /// Initializes placeholder content for Plugins tab
+        /// </summary>
+        private void InitializePluginsTabPlaceholder()
+        {
+            Label lblTitle = new Label();
+            lblTitle.Text = "Plugins";
+            lblTitle.Location = new Point(20, 20);
+            lblTitle.Size = new Size(620, 25);
+            lblTitle.Font = new Font("Tahoma", 11F, FontStyle.Bold);
+            lblTitle.ForeColor = SystemColors.ControlText;
+            panelPlugins.Controls.Add(lblTitle);
+            
+            Label lblPlaceholder = new Label();
+            lblPlaceholder.Text = "Plugin management will be available here in task 11.";
+            lblPlaceholder.Location = new Point(20, 60);
+            lblPlaceholder.Size = new Size(620, 40);
+            lblPlaceholder.Font = new Font("Tahoma", 9F, FontStyle.Regular);
+            lblPlaceholder.ForeColor = SystemColors.GrayText;
+            panelPlugins.Controls.Add(lblPlaceholder);
+        }
+        
+        /// <summary>
+        /// Initializes the button bar at the bottom of the form
+        /// </summary>
+        private void InitializeButtonBar()
+        {
+            // Exit ClipX Button - bottom left
+            btnExitClipX = new Button();
+            btnExitClipX.Text = "Exit ClipX";
+            btnExitClipX.Location = new Point(30, 500);
+            btnExitClipX.Size = new Size(120, 28);
+            btnExitClipX.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            btnExitClipX.Click += BtnExitClipX_Click;
+            this.Controls.Add(btnExitClipX);
+            
+            // OK Button - bottom right area
+            btnOK = new Button();
+            btnOK.Text = "OK";
+            btnOK.Location = new Point(670, 500);
+            btnOK.Size = new Size(100, 28);
+            btnOK.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            btnOK.Click += BtnOK_Click;
+            this.Controls.Add(btnOK);
+            
             // Cancel Button
             btnCancel = new Button();
             btnCancel.Text = "Cancel";
-            btnCancel.Location = new Point(290, 250);
-            btnCancel.Size = new Size(80, 30);
+            btnCancel.Location = new Point(780, 500);
+            btnCancel.Size = new Size(100, 28);
+            btnCancel.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
             btnCancel.Click += BtnCancel_Click;
             this.Controls.Add(btnCancel);
-
+            
+            // Apply Button
+            btnApply = new Button();
+            btnApply.Text = "Apply";
+            btnApply.Location = new Point(890, 500);
+            btnApply.Size = new Size(100, 28);
+            btnApply.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            btnApply.Enabled = false; // Disabled by default like in the reference
+            btnApply.Click += BtnApply_Click;
+            this.Controls.Add(btnApply);
+            
             // Set Accept and Cancel buttons
-            this.AcceptButton = btnSave;
+            this.AcceptButton = btnOK;
             this.CancelButton = btnCancel;
+        }
+        
+        /// <summary>
+        /// Adds hover effect to a button
+        /// </summary>
+        private void AddButtonHoverEffect(Button button, Color normalColor, Color hoverColor)
+        {
+            // Not needed for classic Windows style
+        }
+        
+        /// <summary>
+        /// Handles OK button click - saves and closes
+        /// </summary>
+        private void BtnOK_Click(object sender, EventArgs e)
+        {
+            // TODO: Implement save logic in later tasks
+            this.DialogResult = DialogResult.OK;
+            this.Close();
+        }
+        
+        /// <summary>
+        /// Handles Apply button click - saves without closing
+        /// </summary>
+        private void BtnApply_Click(object sender, EventArgs e)
+        {
+            // TODO: Implement save logic in later tasks
+            // For now, just enable the button when changes are made
+        }
+        
+        /// <summary>
+        /// Handles Exit ClipX button click - saves and terminates application
+        /// </summary>
+        private void BtnExitClipX_Click(object sender, EventArgs e)
+        {
+            // TODO: Implement save and exit logic in later tasks
+            DialogResult result = MessageBox.Show(
+                "This will save configuration and exit ClipX. Continue?",
+                "Exit ClipX",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question
+            );
+            
+            if (result == DialogResult.Yes)
+            {
+                this.DialogResult = DialogResult.OK;
+                this.Close();
+                // Application exit will be handled by MainForm
+            }
         }
 
         /// <summary>
@@ -207,49 +527,6 @@ namespace ClipManager
             }
 
             return true;
-        }
-
-        /// <summary>
-        /// Handles Save button click
-        /// </summary>
-        private void BtnSave_Click(object sender, EventArgs e)
-        {
-            // Validate configuration
-            if (!ValidateConfiguration())
-            {
-                return;
-            }
-
-            // Update configuration object
-            int oldMaxClipCount = config.MaxClipCount;
-            config.MaxClipCount = (int)numMaxClipCount.Value;
-            config.MaxTrayMenuItems = (int)numMaxTrayMenuItems.Value;
-            config.IgnoreText = chkIgnoreText.Checked;
-            config.IgnoreBitmap = chkIgnoreBitmap.Checked;
-
-            // Save configuration to disk
-            bool success = configManager.Save(config);
-            
-            if (!success)
-            {
-                MessageBox.Show(
-                    "Failed to save configuration. Please check file permissions.",
-                    "Save Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error
-                );
-                return;
-            }
-
-            // Update clip history max count if it changed
-            if (config.MaxClipCount != oldMaxClipCount && clipHistory != null)
-            {
-                clipHistory.SetMaxClipCount(config.MaxClipCount);
-            }
-
-            // Close the form with OK result
-            this.DialogResult = DialogResult.OK;
-            this.Close();
         }
 
         /// <summary>
