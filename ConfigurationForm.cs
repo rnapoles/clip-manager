@@ -46,6 +46,25 @@ namespace ClipManager
         private CheckBox chkAutoQuotes;
         private CheckBox chkAutoNavigate;
         
+        // Popup tab controls
+        private NumericUpDown numMenuWidth;
+        private CheckBox chkGraphicalMenuItems;
+        private NumericUpDown numGraphicalWidth;
+        private NumericUpDown numGraphicalHeight;
+        private Label lblGraphicalWidth;
+        private Label lblGraphicalHeight;
+        private RadioButton radioLastClipboard;
+        private RadioButton radioSecondToLast;
+        private CheckBox chkAddSearchItem;
+        private CheckBox chkUseCaretPosition;
+        private RadioButton radioMousePosition;
+        private RadioButton radioScreenCorner;
+        private RadioButton radioTopLeft;
+        private RadioButton radioTopRight;
+        private RadioButton radioBottomLeft;
+        private RadioButton radioBottomRight;
+        private Panel panelScreenCorners;
+        
         // Button bar controls
         private Button btnOK;
         private Button btnCancel;
@@ -81,7 +100,16 @@ namespace ClipManager
                 NavigateHotkey = currentConfig.NavigateHotkey,
                 GoogleSearchHotkey = currentConfig.GoogleSearchHotkey,
                 GoogleSearchAutoQuotes = currentConfig.GoogleSearchAutoQuotes,
-                GoogleSearchAutoNavigate = currentConfig.GoogleSearchAutoNavigate
+                GoogleSearchAutoNavigate = currentConfig.GoogleSearchAutoNavigate,
+                MenuWidthChars = currentConfig.MenuWidthChars,
+                UseGraphicalMenuItems = currentConfig.UseGraphicalMenuItems,
+                GraphicalItemWidth = currentConfig.GraphicalItemWidth,
+                GraphicalItemHeight = currentConfig.GraphicalItemHeight,
+                DefaultItem = currentConfig.DefaultItem,
+                AddSearchItemWithHotkey = currentConfig.AddSearchItemWithHotkey,
+                PopupPositionMode = currentConfig.PopupPositionMode,
+                UseCaretPosition = currentConfig.UseCaretPosition,
+                PopupScreenCorner = currentConfig.PopupScreenCorner
             };
             
             this.configManager = configManager;
@@ -623,25 +651,249 @@ namespace ClipManager
         }
         
         /// <summary>
-        /// Initializes placeholder content for Popup tab
+        /// Initializes the Popup tab with all controls
         /// </summary>
         private void InitializePopupTabPlaceholder()
         {
+            int yPos = 10;
+            int leftMargin = 10;
+            int labelWidth = 180;
+            
+            // Title
             Label lblTitle = new Label();
             lblTitle.Text = "Popup";
-            lblTitle.Location = new Point(10, 10);
+            lblTitle.Location = new Point(leftMargin, yPos);
             lblTitle.Size = new Size(375, 18);
             lblTitle.Font = new Font("Tahoma", 9F, FontStyle.Bold);
             lblTitle.ForeColor = SystemColors.ControlText;
             panelPopup.Controls.Add(lblTitle);
+            yPos += 30;
             
-            Label lblPlaceholder = new Label();
-            lblPlaceholder.Text = "Popup menu customization options will be available here in task 10.";
-            lblPlaceholder.Location = new Point(10, 35);
-            lblPlaceholder.Size = new Size(375, 30);
-            lblPlaceholder.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
-            lblPlaceholder.ForeColor = SystemColors.GrayText;
-            panelPopup.Controls.Add(lblPlaceholder);
+            // Menu width in characters
+            Label lblMenuWidth = new Label();
+            lblMenuWidth.Text = "Limit text clipboard menu width to";
+            lblMenuWidth.Location = new Point(leftMargin, yPos + 3);
+            lblMenuWidth.Size = new Size(labelWidth, 18);
+            lblMenuWidth.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            panelPopup.Controls.Add(lblMenuWidth);
+            
+            numMenuWidth = new NumericUpDown();
+            numMenuWidth.Location = new Point(leftMargin + labelWidth + 5, yPos);
+            numMenuWidth.Size = new Size(60, 22);
+            numMenuWidth.Minimum = 5;
+            numMenuWidth.Maximum = 200;
+            numMenuWidth.Value = 45;
+            numMenuWidth.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            numMenuWidth.ValueChanged += OnControlValueChanged;
+            panelPopup.Controls.Add(numMenuWidth);
+            
+            Label lblMenuWidthUnit = new Label();
+            lblMenuWidthUnit.Text = "chars [5-200]";
+            lblMenuWidthUnit.Location = new Point(leftMargin + labelWidth + 70, yPos + 3);
+            lblMenuWidthUnit.Size = new Size(100, 18);
+            lblMenuWidthUnit.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            panelPopup.Controls.Add(lblMenuWidthUnit);
+            yPos += 30;
+            
+            // Use graphical menu items for bitmap entries
+            chkGraphicalMenuItems = new CheckBox();
+            chkGraphicalMenuItems.Text = "Use graphical menu items for bitmap entries";
+            chkGraphicalMenuItems.Location = new Point(leftMargin, yPos);
+            chkGraphicalMenuItems.Size = new Size(350, 20);
+            chkGraphicalMenuItems.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            chkGraphicalMenuItems.Checked = true;
+            chkGraphicalMenuItems.CheckedChanged += OnGraphicalMenuItemsChanged;
+            panelPopup.Controls.Add(chkGraphicalMenuItems);
+            yPos += 30;
+            
+            // Graphical menu settings (indented)
+            Label lblGraphicalSettings = new Label();
+            lblGraphicalSettings.Text = "Graphical menu settings:";
+            lblGraphicalSettings.Location = new Point(leftMargin + 20, yPos);
+            lblGraphicalSettings.Size = new Size(350, 18);
+            lblGraphicalSettings.Font = new Font("Tahoma", 8.25F, FontStyle.Bold);
+            panelPopup.Controls.Add(lblGraphicalSettings);
+            yPos += 22;
+            
+            // Graphical width
+            lblGraphicalWidth = new Label();
+            lblGraphicalWidth.Text = "Limit items width to";
+            lblGraphicalWidth.Location = new Point(leftMargin + 30, yPos + 3);
+            lblGraphicalWidth.Size = new Size(110, 18);
+            lblGraphicalWidth.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            panelPopup.Controls.Add(lblGraphicalWidth);
+            
+            numGraphicalWidth = new NumericUpDown();
+            numGraphicalWidth.Location = new Point(leftMargin + 145, yPos);
+            numGraphicalWidth.Size = new Size(60, 22);
+            numGraphicalWidth.Minimum = 32;
+            numGraphicalWidth.Maximum = 1024;
+            numGraphicalWidth.Value = 512;
+            numGraphicalWidth.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            numGraphicalWidth.ValueChanged += OnControlValueChanged;
+            panelPopup.Controls.Add(numGraphicalWidth);
+            
+            Label lblGraphicalWidthUnit = new Label();
+            lblGraphicalWidthUnit.Text = "pixels [32-1024]";
+            lblGraphicalWidthUnit.Location = new Point(leftMargin + 210, yPos + 3);
+            lblGraphicalWidthUnit.Size = new Size(100, 18);
+            lblGraphicalWidthUnit.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            panelPopup.Controls.Add(lblGraphicalWidthUnit);
+            yPos += 28;
+            
+            // Graphical height
+            lblGraphicalHeight = new Label();
+            lblGraphicalHeight.Text = "Limit items height to";
+            lblGraphicalHeight.Location = new Point(leftMargin + 30, yPos + 3);
+            lblGraphicalHeight.Size = new Size(110, 18);
+            lblGraphicalHeight.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            panelPopup.Controls.Add(lblGraphicalHeight);
+            
+            numGraphicalHeight = new NumericUpDown();
+            numGraphicalHeight.Location = new Point(leftMargin + 145, yPos);
+            numGraphicalHeight.Size = new Size(60, 22);
+            numGraphicalHeight.Minimum = 16;
+            numGraphicalHeight.Maximum = 128;
+            numGraphicalHeight.Value = 64;
+            numGraphicalHeight.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            numGraphicalHeight.ValueChanged += OnControlValueChanged;
+            panelPopup.Controls.Add(numGraphicalHeight);
+            
+            Label lblGraphicalHeightUnit = new Label();
+            lblGraphicalHeightUnit.Text = "pixels [16-128]";
+            lblGraphicalHeightUnit.Location = new Point(leftMargin + 210, yPos + 3);
+            lblGraphicalHeightUnit.Size = new Size(100, 18);
+            lblGraphicalHeightUnit.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            panelPopup.Controls.Add(lblGraphicalHeightUnit);
+            yPos += 35;
+            
+            // Default item selection
+            Label lblDefaultItem = new Label();
+            lblDefaultItem.Text = "Default item:";
+            lblDefaultItem.Location = new Point(leftMargin, yPos);
+            lblDefaultItem.Size = new Size(350, 18);
+            lblDefaultItem.Font = new Font("Tahoma", 8.25F, FontStyle.Bold);
+            panelPopup.Controls.Add(lblDefaultItem);
+            yPos += 22;
+            
+            radioLastClipboard = new RadioButton();
+            radioLastClipboard.Text = "Last clipboard";
+            radioLastClipboard.Location = new Point(leftMargin + 10, yPos);
+            radioLastClipboard.Size = new Size(150, 20);
+            radioLastClipboard.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            radioLastClipboard.Checked = false;
+            radioLastClipboard.CheckedChanged += OnControlValueChanged;
+            panelPopup.Controls.Add(radioLastClipboard);
+            
+            radioSecondToLast = new RadioButton();
+            radioSecondToLast.Text = "Second-to-last clipboard";
+            radioSecondToLast.Location = new Point(leftMargin + 170, yPos);
+            radioSecondToLast.Size = new Size(180, 20);
+            radioSecondToLast.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            radioSecondToLast.Checked = true;
+            radioSecondToLast.CheckedChanged += OnControlValueChanged;
+            panelPopup.Controls.Add(radioSecondToLast);
+            yPos += 30;
+            
+            // Add search item when triggered with hotkey
+            chkAddSearchItem = new CheckBox();
+            chkAddSearchItem.Text = "Add search item when triggered with hotkey";
+            chkAddSearchItem.Location = new Point(leftMargin, yPos);
+            chkAddSearchItem.Size = new Size(350, 20);
+            chkAddSearchItem.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            chkAddSearchItem.Checked = true;
+            chkAddSearchItem.CheckedChanged += OnControlValueChanged;
+            panelPopup.Controls.Add(chkAddSearchItem);
+            yPos += 30;
+            
+            // Use caret position when possible
+            chkUseCaretPosition = new CheckBox();
+            chkUseCaretPosition.Text = "Use caret position when possible";
+            chkUseCaretPosition.Location = new Point(leftMargin, yPos);
+            chkUseCaretPosition.Size = new Size(350, 20);
+            chkUseCaretPosition.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            chkUseCaretPosition.Checked = true;
+            chkUseCaretPosition.CheckedChanged += OnControlValueChanged;
+            panelPopup.Controls.Add(chkUseCaretPosition);
+            yPos += 30;
+            
+            // Popup position
+            Label lblPopupPosition = new Label();
+            lblPopupPosition.Text = "On Hotkey, pop at:";
+            lblPopupPosition.Location = new Point(leftMargin, yPos);
+            lblPopupPosition.Size = new Size(350, 18);
+            lblPopupPosition.Font = new Font("Tahoma", 8.25F, FontStyle.Bold);
+            panelPopup.Controls.Add(lblPopupPosition);
+            yPos += 22;
+            
+            radioMousePosition = new RadioButton();
+            radioMousePosition.Text = "Mouse position";
+            radioMousePosition.Location = new Point(leftMargin + 10, yPos);
+            radioMousePosition.Size = new Size(150, 20);
+            radioMousePosition.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            radioMousePosition.Checked = true;
+            radioMousePosition.CheckedChanged += OnPopupPositionChanged;
+            panelPopup.Controls.Add(radioMousePosition);
+            yPos += 25;
+            
+            radioScreenCorner = new RadioButton();
+            radioScreenCorner.Text = "Screen corner:";
+            radioScreenCorner.Location = new Point(leftMargin + 10, yPos);
+            radioScreenCorner.Size = new Size(150, 20);
+            radioScreenCorner.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            radioScreenCorner.Checked = false;
+            radioScreenCorner.CheckedChanged += OnPopupPositionChanged;
+            panelPopup.Controls.Add(radioScreenCorner);
+            yPos += 25;
+            
+            // Screen corner selection (indented, in a panel for grouping)
+            panelScreenCorners = new Panel();
+            panelScreenCorners.Location = new Point(leftMargin + 30, yPos);
+            panelScreenCorners.Size = new Size(350, 50);
+            panelScreenCorners.BackColor = SystemColors.Control;
+            panelPopup.Controls.Add(panelScreenCorners);
+            
+            int cornerYPos = 0;
+            radioTopLeft = new RadioButton();
+            radioTopLeft.Text = "Top-Left";
+            radioTopLeft.Location = new Point(0, cornerYPos);
+            radioTopLeft.Size = new Size(80, 20);
+            radioTopLeft.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            radioTopLeft.Checked = true;
+            radioTopLeft.CheckedChanged += OnControlValueChanged;
+            panelScreenCorners.Controls.Add(radioTopLeft);
+            
+            radioTopRight = new RadioButton();
+            radioTopRight.Text = "Top-Right";
+            radioTopRight.Location = new Point(90, cornerYPos);
+            radioTopRight.Size = new Size(85, 20);
+            radioTopRight.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            radioTopRight.Checked = false;
+            radioTopRight.CheckedChanged += OnControlValueChanged;
+            panelScreenCorners.Controls.Add(radioTopRight);
+            cornerYPos += 25;
+            
+            radioBottomLeft = new RadioButton();
+            radioBottomLeft.Text = "Bottom-Left";
+            radioBottomLeft.Location = new Point(0, cornerYPos);
+            radioBottomLeft.Size = new Size(90, 20);
+            radioBottomLeft.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            radioBottomLeft.Checked = false;
+            radioBottomLeft.CheckedChanged += OnControlValueChanged;
+            panelScreenCorners.Controls.Add(radioBottomLeft);
+            
+            radioBottomRight = new RadioButton();
+            radioBottomRight.Text = "Bottom-Right";
+            radioBottomRight.Location = new Point(90, cornerYPos);
+            radioBottomRight.Size = new Size(100, 20);
+            radioBottomRight.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            radioBottomRight.Checked = false;
+            radioBottomRight.CheckedChanged += OnControlValueChanged;
+            panelScreenCorners.Controls.Add(radioBottomRight);
+            
+            // Update initial visibility states
+            UpdateGraphicalMenuControlsState();
+            UpdateScreenCornerControlsState();
         }
         
         /// <summary>
@@ -776,6 +1028,26 @@ namespace ClipManager
             config.GoogleSearchAutoQuotes = chkAutoQuotes.Checked;
             config.GoogleSearchAutoNavigate = chkAutoNavigate.Checked;
             
+            // Save Popup tab values
+            config.MenuWidthChars = (int)numMenuWidth.Value;
+            config.UseGraphicalMenuItems = chkGraphicalMenuItems.Checked;
+            config.GraphicalItemWidth = (int)numGraphicalWidth.Value;
+            config.GraphicalItemHeight = (int)numGraphicalHeight.Value;
+            config.DefaultItem = radioLastClipboard.Checked ? DefaultMenuItem.LastClipboard : DefaultMenuItem.SecondToLastClipboard;
+            config.AddSearchItemWithHotkey = chkAddSearchItem.Checked;
+            config.UseCaretPosition = chkUseCaretPosition.Checked;
+            config.PopupPositionMode = radioMousePosition.Checked ? PopupPosition.MousePosition : PopupPosition.ScreenCorner;
+            
+            // Determine which screen corner is selected
+            if (radioTopLeft.Checked)
+                config.PopupScreenCorner = ScreenCorner.TopLeft;
+            else if (radioTopRight.Checked)
+                config.PopupScreenCorner = ScreenCorner.TopRight;
+            else if (radioBottomLeft.Checked)
+                config.PopupScreenCorner = ScreenCorner.BottomLeft;
+            else if (radioBottomRight.Checked)
+                config.PopupScreenCorner = ScreenCorner.BottomRight;
+            
             // Save configuration through ConfigurationManager
             try
             {
@@ -848,9 +1120,40 @@ namespace ClipManager
             chkAutoQuotes.Checked = config.GoogleSearchAutoQuotes;
             chkAutoNavigate.Checked = config.GoogleSearchAutoNavigate;
             
+            // Load Popup tab values
+            numMenuWidth.Value = config.MenuWidthChars;
+            chkGraphicalMenuItems.Checked = config.UseGraphicalMenuItems;
+            numGraphicalWidth.Value = config.GraphicalItemWidth;
+            numGraphicalHeight.Value = config.GraphicalItemHeight;
+            radioLastClipboard.Checked = (config.DefaultItem == DefaultMenuItem.LastClipboard);
+            radioSecondToLast.Checked = (config.DefaultItem == DefaultMenuItem.SecondToLastClipboard);
+            chkAddSearchItem.Checked = config.AddSearchItemWithHotkey;
+            chkUseCaretPosition.Checked = config.UseCaretPosition;
+            radioMousePosition.Checked = (config.PopupPositionMode == PopupPosition.MousePosition);
+            radioScreenCorner.Checked = (config.PopupPositionMode == PopupPosition.ScreenCorner);
+            
+            // Load screen corner selection
+            switch (config.PopupScreenCorner)
+            {
+                case ScreenCorner.TopLeft:
+                    radioTopLeft.Checked = true;
+                    break;
+                case ScreenCorner.TopRight:
+                    radioTopRight.Checked = true;
+                    break;
+                case ScreenCorner.BottomLeft:
+                    radioBottomLeft.Checked = true;
+                    break;
+                case ScreenCorner.BottomRight:
+                    radioBottomRight.Checked = true;
+                    break;
+            }
+            
             // Update icon preview and button states
             UpdateIconPreview();
             UpdateTrayIconControlsState();
+            UpdateGraphicalMenuControlsState();
+            UpdateScreenCornerControlsState();
         }
         
         /// <summary>
@@ -924,6 +1227,49 @@ namespace ClipManager
         }
         
         /// <summary>
+        /// Handles graphical menu items checkbox change
+        /// </summary>
+        private void OnGraphicalMenuItemsChanged(object sender, EventArgs e)
+        {
+            UpdateGraphicalMenuControlsState();
+            OnControlValueChanged(sender, e);
+        }
+        
+        /// <summary>
+        /// Handles popup position radio button change
+        /// </summary>
+        private void OnPopupPositionChanged(object sender, EventArgs e)
+        {
+            UpdateScreenCornerControlsState();
+            OnControlValueChanged(sender, e);
+        }
+        
+        /// <summary>
+        /// Updates the enabled state of graphical menu controls
+        /// </summary>
+        private void UpdateGraphicalMenuControlsState()
+        {
+            bool enabled = chkGraphicalMenuItems.Checked;
+            lblGraphicalWidth.Enabled = enabled;
+            lblGraphicalHeight.Enabled = enabled;
+            numGraphicalWidth.Enabled = enabled;
+            numGraphicalHeight.Enabled = enabled;
+        }
+        
+        /// <summary>
+        /// Updates the enabled state of screen corner controls
+        /// </summary>
+        private void UpdateScreenCornerControlsState()
+        {
+            bool enabled = radioScreenCorner.Checked;
+            panelScreenCorners.Enabled = enabled;
+            radioTopLeft.Enabled = enabled;
+            radioTopRight.Enabled = enabled;
+            radioBottomLeft.Enabled = enabled;
+            radioBottomRight.Enabled = enabled;
+        }
+        
+        /// <summary>
         /// Handles any control value change to enable Apply button
         /// </summary>
         private void OnControlValueChanged(object sender, EventArgs e)
@@ -942,6 +1288,42 @@ namespace ClipManager
             {
                 MessageBox.Show(
                     "Maximum clipboard count must be between 4 and 1024.",
+                    "Validation Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+                return false;
+            }
+            
+            // Validate menu width is within range
+            if (numMenuWidth.Value < 5 || numMenuWidth.Value > 200)
+            {
+                MessageBox.Show(
+                    "Menu width must be between 5 and 200 characters.",
+                    "Validation Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+                return false;
+            }
+            
+            // Validate graphical width is within range
+            if (numGraphicalWidth.Value < 32 || numGraphicalWidth.Value > 1024)
+            {
+                MessageBox.Show(
+                    "Graphical item width must be between 32 and 1024 pixels.",
+                    "Validation Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+                return false;
+            }
+            
+            // Validate graphical height is within range
+            if (numGraphicalHeight.Value < 16 || numGraphicalHeight.Value > 128)
+            {
+                MessageBox.Show(
+                    "Graphical item height must be between 16 and 128 pixels.",
                     "Validation Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error

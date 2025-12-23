@@ -154,7 +154,9 @@
   - Wire up event handlers for hotkey capture
   - _Requirements: 8.1, 9.1_
 
-- [ ] 10. Implement Popup tab UI controls
+- [x] 10. Implement Popup tab UI controls
+
+
   - Add NumericUpDown for menu width in characters (5-200)
   - Add CheckBox for "Use graphical menu items for bitmap entries"
   - Add NumericUpDown controls for graphical width (32-1024) and height (16-128)
@@ -169,6 +171,7 @@
 - [ ] 11. Implement Plugins tab placeholder
   - Add placeholder label indicating plugins functionality
   - Set up panel structure for future plugin configuration
+  - Hide plugin tab
   - _Requirements: 19.1_
 
 - [ ] 12. Implement button bar (OK, Cancel, Apply, Exit ClipX)
