@@ -918,6 +918,38 @@ namespace ClipManager
         }
 
         /// <summary>
+        /// Refreshes the system tray icon based on current configuration
+        /// </summary>
+        private void RefreshTrayIcon()
+        {
+            if (trayIcon == null)
+            {
+                return;
+            }
+
+            // Update icon visibility
+            trayIcon.Visible = config.ShowTrayIcon;
+
+            // Update icon image if visible
+            if (config.ShowTrayIcon)
+            {
+                try
+                {
+                    Icon newIcon = IconManager.GetIcon(config.SelectedTrayIconIndex);
+                    if (newIcon != null)
+                    {
+                        trayIcon.Icon = newIcon;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Failed to update tray icon: {0}", ex.Message);
+                    // Keep existing icon on error
+                }
+            }
+        }
+
+        /// <summary>
         /// Handles configuration menu item click
         /// </summary>
         private void ConfigItem_Click(object sender, EventArgs e)
@@ -946,6 +978,12 @@ namespace ClipManager
                 // Update clipboard history max count
                 clipHistory.SetMaxClipCount(config.MaxClipCount);
 
+                // Update system tray icon visibility and selection
+                RefreshTrayIcon();
+
+                // Update history manager with new configuration
+                historyManager = new HistoryManager(clipSetManager, config);
+
                 // Re-register hotkeys with new configuration
                 if (hotkeyManager != null)
                 {
@@ -961,6 +999,11 @@ namespace ClipManager
                     "Configuration saved successfully.",
                     ToolTipIcon.Info
                 );
+            }
+            else if (result == DialogResult.Abort)
+            {
+                // Exit ClipX was clicked - close the application
+                this.Close();
             }
         }
 

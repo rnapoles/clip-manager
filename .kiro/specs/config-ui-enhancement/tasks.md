@@ -392,7 +392,11 @@
   - **Property 42: Menu position adjustment for screen bounds**
   - **Validates: Requirements 16.4**
 
-- [ ] 24. Update MainForm to use enhanced ConfigurationForm
+- [x] 24. Update MainForm to use enhanced ConfigurationForm
+
+
+
+
   - Update configuration menu item to open new ConfigurationForm
   - Pass ConfigurationManager and ClipHistory to ConfigurationForm
   - Handle DialogResult from ConfigurationForm
@@ -404,6 +408,7 @@
   - Include all source files and resources
   - Set target to .NET Framework 4.0
   - Generate ClipManager.exe output
+  - Don't create or use dlls, use .cs files
   - _Requirements: Deployment_
 
 - [ ] 26. Checkpoint - Ensure all tests pass
