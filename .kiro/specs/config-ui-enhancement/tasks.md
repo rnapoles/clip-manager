@@ -339,7 +339,8 @@
   - **Property 29: Bitmap scaling with aspect ratio**
   - **Validates: Requirements 11.5, 12.5**
 
-- [ ] 21. Implement default item selection logic
+- [x] 21. Implement default item selection logic
+
   - Implement logic to select last clipboard item when configured
   - Implement logic to select second-to-last clipboard item when configured
   - Handle edge case when history has fewer than two items

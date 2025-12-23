@@ -490,6 +490,9 @@ namespace ClipManager
                 // Ignore clipboard access errors
             }
 
+            // Track the index offset for default selection
+            int currentClipboardOffset = 0;
+
             // Add current clipboard as first item if available
             if (currentClipboard != null)
             {
@@ -501,6 +504,9 @@ namespace ClipManager
                 
                 currentClipMenu.Items.Add(currentItem);
                 currentClipMenu.Items.Add(new ToolStripSeparator());
+                
+                // Account for current clipboard item and separator in index calculation
+                currentClipboardOffset = 2;
             }
 
             var clips = clipHistory.GetClips();
@@ -527,10 +533,60 @@ namespace ClipManager
                     
                     currentClipMenu.Items.Add(clipItem);
                 }
+
+                // Set default selected item based on configuration
+                SetDefaultSelectedItem(currentClipMenu, currentClipboardOffset, displayCount);
             }
 
             // Show the menu at cursor position
             currentClipMenu.Show(Cursor.Position);
+        }
+
+        /// <summary>
+        /// Sets the default selected item in the clip menu based on configuration
+        /// </summary>
+        /// <param name="menu">The context menu to set selection on</param>
+        /// <param name="offset">The offset to account for current clipboard item and separator</param>
+        /// <param name="clipCount">The number of clip items displayed</param>
+        private void SetDefaultSelectedItem(ContextMenuStrip menu, int offset, int clipCount)
+        {
+            if (menu == null || clipCount == 0)
+            {
+                return;
+            }
+
+            int selectedIndex = -1;
+
+            // Determine which item to select based on configuration
+            if (config.DefaultItem == DefaultMenuItem.LastClipboard)
+            {
+                // Select the first clip item (most recent)
+                selectedIndex = offset;
+            }
+            else if (config.DefaultItem == DefaultMenuItem.SecondToLastClipboard)
+            {
+                // Select the second clip item if available, otherwise select the first
+                if (clipCount >= 2)
+                {
+                    selectedIndex = offset + 1;
+                }
+                else
+                {
+                    // Edge case: only one item in history, select it
+                    selectedIndex = offset;
+                }
+            }
+
+            // Select the item if we have a valid index
+            if (selectedIndex >= 0 && selectedIndex < menu.Items.Count)
+            {
+                ToolStripMenuItem itemToSelect = menu.Items[selectedIndex] as ToolStripMenuItem;
+                if (itemToSelect != null && itemToSelect.Enabled)
+                {
+                    // Use Select method to highlight the item
+                    menu.Items[selectedIndex].Select();
+                }
+            }
         }
 
         /// <summary>
