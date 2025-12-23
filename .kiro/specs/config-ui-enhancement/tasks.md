@@ -84,7 +84,8 @@
   - **Property 16: Icon selection persistence**
   - **Validates: Requirements 6.4, 6.5**
 
-- [ ] 5. Create HotkeyInputControl for capturing hotkey input
+- [x] 5. Create HotkeyInputControl for capturing hotkey input
+
   - Create custom control that inherits from TextBox
   - Implement OnKeyDown to capture key combinations
   - Implement FormatHotkeyDisplay to format as "CTRL + SHIFT + KEY"
