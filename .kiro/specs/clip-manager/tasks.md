@@ -219,6 +219,5 @@
   - Allow edit text items in clipboard history
   - Allow remove items in clipboard history
 
-
 - [ ] 20. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
