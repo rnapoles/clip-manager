@@ -96,5 +96,14 @@ namespace ClipManager.Models
 
             return sanitized.Substring(0, maxLength) + "...";
         }
+
+        /// <summary>
+        /// Returns a text placeholder for bitmap content
+        /// </summary>
+        /// <returns>Text placeholder string</returns>
+        public string GetBitmapPlaceholder()
+        {
+            return "[Bitmap Image]";
+        }
     }
 }

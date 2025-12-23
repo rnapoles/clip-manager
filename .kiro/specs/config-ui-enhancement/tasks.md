@@ -318,7 +318,8 @@
   - **Property 23: Search URL on clipboard without auto navigate**
   - **Validates: Requirements 9.4**
 
-- [ ] 20. Implement popup menu enhancements
+- [x] 20. Implement popup menu enhancements
+
   - Implement text truncation with ellipsis based on MenuWidthChars
   - Implement graphical menu items for bitmaps when enabled
   - Implement text placeholder display for bitmaps when disabled

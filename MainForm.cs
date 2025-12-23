@@ -398,8 +398,7 @@ namespace ClipManager
             // Add current clipboard as first item if available
             if (currentClipboard != null)
             {
-                string preview = "📋 " + currentClipboard.GetPreview(45); // Add clipboard icon
-                ToolStripMenuItem currentItem = new ToolStripMenuItem(preview);
+                ToolStripMenuItem currentItem = CreateMenuItemForClip(currentClipboard, true);
                 currentItem.Font = new Font(currentItem.Font, FontStyle.Bold); // Make it bold
                 
                 ClipItem capturedClip = currentClipboard;
@@ -418,9 +417,7 @@ namespace ClipManager
                 for (int i = 0; i < maxItems; i++)
                 {
                     ClipItem clip = clips[i];
-                    string preview = clip.GetPreview(50);
-                    
-                    ToolStripMenuItem clipItem = new ToolStripMenuItem(preview);
+                    ToolStripMenuItem clipItem = CreateMenuItemForClip(clip, false);
                     
                     // Capture the clip in a closure for the click handler
                     ClipItem capturedClip = clip;
@@ -496,8 +493,7 @@ namespace ClipManager
             // Add current clipboard as first item if available
             if (currentClipboard != null)
             {
-                string preview = "📋 " + currentClipboard.GetPreview(45); // Add clipboard icon
-                ToolStripMenuItem currentItem = new ToolStripMenuItem(preview);
+                ToolStripMenuItem currentItem = CreateMenuItemForClip(currentClipboard, true);
                 currentItem.Font = new Font(currentItem.Font, FontStyle.Bold); // Make it bold
                 
                 ClipItem capturedClip = currentClipboard;
@@ -523,9 +519,7 @@ namespace ClipManager
                 for (int i = 0; i < displayCount; i++)
                 {
                     ClipItem clip = clips[i];
-                    string preview = clip.GetPreview(50);
-                    
-                    ToolStripMenuItem clipItem = new ToolStripMenuItem(preview);
+                    ToolStripMenuItem clipItem = CreateMenuItemForClip(clip, false);
                     
                     // Capture the clip in a closure for the click handler
                     ClipItem capturedClip = clip;
@@ -537,6 +531,120 @@ namespace ClipManager
 
             // Show the menu at cursor position
             currentClipMenu.Show(Cursor.Position);
+        }
+
+        /// <summary>
+        /// Creates a menu item for a clip with appropriate display (text or graphical)
+        /// </summary>
+        /// <param name="clip">The clip to create a menu item for</param>
+        /// <param name="isCurrentClipboard">Whether this is the current clipboard item</param>
+        /// <returns>A configured ToolStripMenuItem</returns>
+        private ToolStripMenuItem CreateMenuItemForClip(ClipItem clip, bool isCurrentClipboard)
+        {
+            ToolStripMenuItem menuItem;
+
+            // Handle bitmap clips with graphical menu items if enabled
+            if (clip.ContentType == ClipContentType.Bitmap && config.UseGraphicalMenuItems)
+            {
+                // Create menu item with bitmap image
+                menuItem = new ToolStripMenuItem();
+                
+                try
+                {
+                    // Convert byte array to bitmap
+                    using (System.IO.MemoryStream ms = new System.IO.MemoryStream(clip.BitmapContent))
+                    {
+                        Bitmap originalBitmap = new Bitmap(ms);
+                        
+                        // Scale bitmap to fit configured dimensions
+                        Bitmap scaledBitmap = ScaleBitmapWithAspectRatio(
+                            originalBitmap, 
+                            config.GraphicalItemWidth, 
+                            config.GraphicalItemHeight
+                        );
+                        
+                        menuItem.Image = scaledBitmap;
+                        menuItem.Text = ""; // No text for graphical items
+                        menuItem.ImageScaling = ToolStripItemImageScaling.None;
+                    }
+                }
+                catch
+                {
+                    // If bitmap loading fails, fall back to text placeholder
+                    string preview = clip.GetBitmapPlaceholder();
+                    if (isCurrentClipboard)
+                    {
+                        preview = "📋 " + preview;
+                    }
+                    menuItem.Text = preview;
+                }
+            }
+            else
+            {
+                // Create text-based menu item
+                string preview;
+                
+                if (clip.ContentType == ClipContentType.Bitmap)
+                {
+                    // Use text placeholder for bitmaps when graphical items disabled
+                    preview = clip.GetBitmapPlaceholder();
+                }
+                else
+                {
+                    // Use configured menu width for text truncation
+                    preview = clip.GetPreview(config.MenuWidthChars);
+                }
+                
+                if (isCurrentClipboard)
+                {
+                    preview = "📋 " + preview;
+                }
+                
+                menuItem = new ToolStripMenuItem(preview);
+            }
+
+            return menuItem;
+        }
+
+        /// <summary>
+        /// Scales a bitmap to fit within specified dimensions while maintaining aspect ratio
+        /// </summary>
+        /// <param name="original">The original bitmap to scale</param>
+        /// <param name="maxWidth">Maximum width in pixels</param>
+        /// <param name="maxHeight">Maximum height in pixels</param>
+        /// <returns>A new scaled bitmap</returns>
+        private Bitmap ScaleBitmapWithAspectRatio(Bitmap original, int maxWidth, int maxHeight)
+        {
+            // If bitmap is already within limits, return a copy
+            if (original.Width <= maxWidth && original.Height <= maxHeight)
+            {
+                return new Bitmap(original);
+            }
+
+            // Calculate scaling factor to fit within both dimensions
+            double widthRatio = (double)maxWidth / original.Width;
+            double heightRatio = (double)maxHeight / original.Height;
+            double scaleFactor = Math.Min(widthRatio, heightRatio);
+
+            // Calculate new dimensions
+            int newWidth = (int)(original.Width * scaleFactor);
+            int newHeight = (int)(original.Height * scaleFactor);
+
+            // Create scaled bitmap
+            Bitmap scaledBitmap = new Bitmap(newWidth, newHeight);
+            
+            using (Graphics g = Graphics.FromImage(scaledBitmap))
+            {
+                // Use high quality scaling
+                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
+                g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                g.CompositingQuality = System.Drawing.Drawing2D.CompositingQuality.HighQuality;
+                
+                g.DrawImage(original, 0, 0, newWidth, newHeight);
+            }
+
+            return scaledBitmap;
         }
 
         /// <summary>
