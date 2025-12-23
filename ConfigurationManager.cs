@@ -22,9 +22,12 @@ namespace ClipManager
         /// <summary>
         /// Loads configuration from disk, or returns default configuration if file doesn't exist
         /// </summary>
+        /// <param name="errorMessage">Output parameter containing error message if load fails</param>
         /// <returns>Configuration object</returns>
-        public Configuration Load()
+        public Configuration Load(out string errorMessage)
         {
+            errorMessage = null;
+            
             try
             {
                 // If config file doesn't exist, return default configuration
@@ -48,27 +51,64 @@ namespace ClipManager
                     return config;
                 }
             }
-            catch (Exception ex)
+            catch (UnauthorizedAccessException ex)
             {
-                // Log error and return default configuration
+                errorMessage = "Access denied when loading configuration file.\n\n" +
+                              "Please ensure you have read permissions to:\n" + ConfigFilePath +
+                              "\n\nUsing default configuration.";
                 Console.WriteLine("Error loading configuration: " + ex.Message);
                 return new Configuration();
             }
+            catch (IOException ex)
+            {
+                errorMessage = "File system error when loading configuration:\n\n" + ex.Message + 
+                              "\n\nUsing default configuration.";
+                Console.WriteLine("Error loading configuration: " + ex.Message);
+                return new Configuration();
+            }
+            catch (InvalidOperationException ex)
+            {
+                errorMessage = "Configuration file is corrupted or invalid:\n\n" + ex.Message + 
+                              "\n\nUsing default configuration.";
+                Console.WriteLine("Error loading configuration: " + ex.Message);
+                return new Configuration();
+            }
+            catch (Exception ex)
+            {
+                errorMessage = "Unexpected error when loading configuration:\n\n" + ex.Message +
+                              "\n\nUsing default configuration.";
+                Console.WriteLine("Error loading configuration: " + ex.Message);
+                return new Configuration();
+            }
+        }
+        
+        /// <summary>
+        /// Loads configuration from disk, or returns default configuration if file doesn't exist (overload for backward compatibility)
+        /// </summary>
+        /// <returns>Configuration object</returns>
+        public Configuration Load()
+        {
+            string errorMessage;
+            return Load(out errorMessage);
         }
 
         /// <summary>
         /// Saves configuration to disk after validation
         /// </summary>
         /// <param name="config">Configuration object to save</param>
+        /// <param name="errorMessage">Output parameter containing error message if save fails</param>
         /// <returns>True if save was successful, false otherwise</returns>
-        public bool Save(Configuration config)
+        public bool Save(Configuration config, out string errorMessage)
         {
+            errorMessage = null;
+            
             try
             {
                 // Validate configuration before saving
                 var validationErrors = ValidateConfiguration(config);
                 if (validationErrors.Count > 0)
                 {
+                    errorMessage = "Configuration validation failed:\n\n" + string.Join("\n", validationErrors);
                     Console.WriteLine("Configuration validation failed:");
                     foreach (var error in validationErrors)
                     {
@@ -92,12 +132,37 @@ namespace ClipManager
 
                 return true;
             }
-            catch (Exception ex)
+            catch (UnauthorizedAccessException ex)
             {
-                // Log error and return false
+                errorMessage = "Access denied when saving configuration file.\n\n" +
+                              "Please ensure you have write permissions to:\n" + ConfigFilePath;
                 Console.WriteLine("Error saving configuration: " + ex.Message);
                 return false;
             }
+            catch (IOException ex)
+            {
+                errorMessage = "File system error when saving configuration:\n\n" + ex.Message + 
+                              "\n\nPlease check disk space and file permissions.";
+                Console.WriteLine("Error saving configuration: " + ex.Message);
+                return false;
+            }
+            catch (Exception ex)
+            {
+                errorMessage = "Unexpected error when saving configuration:\n\n" + ex.Message;
+                Console.WriteLine("Error saving configuration: " + ex.Message);
+                return false;
+            }
+        }
+        
+        /// <summary>
+        /// Saves configuration to disk after validation (overload for backward compatibility)
+        /// </summary>
+        /// <param name="config">Configuration object to save</param>
+        /// <returns>True if save was successful, false otherwise</returns>
+        public bool Save(Configuration config)
+        {
+            string errorMessage;
+            return Save(config, out errorMessage);
         }
 
         /// <summary>

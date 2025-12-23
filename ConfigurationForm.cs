@@ -1037,9 +1037,17 @@ namespace ClipManager
         {
             if (ValidateConfiguration())
             {
-                SaveUIToConfiguration();
-                this.DialogResult = DialogResult.OK;
-                this.Close();
+                try
+                {
+                    SaveUIToConfiguration();
+                    this.DialogResult = DialogResult.OK;
+                    this.Close();
+                }
+                catch (Exception)
+                {
+                    // Error already displayed by SaveUIToConfiguration
+                    // Keep form open so user can fix issues
+                }
             }
         }
         
@@ -1050,8 +1058,16 @@ namespace ClipManager
         {
             if (ValidateConfiguration())
             {
-                SaveUIToConfiguration();
-                btnApply.Enabled = false;
+                try
+                {
+                    SaveUIToConfiguration();
+                    btnApply.Enabled = false;
+                }
+                catch (Exception)
+                {
+                    // Error already displayed by SaveUIToConfiguration
+                    // Keep form open so user can fix issues
+                }
             }
         }
         
@@ -1101,25 +1117,25 @@ namespace ClipManager
             else if (radioBottomRight.Checked)
                 config.PopupScreenCorner = ScreenCorner.BottomRight;
             
-            // Save configuration through ConfigurationManager
-            try
-            {
-                configManager.Save(config);
-                
-                // Update clip history max count if it changed
-                if (clipHistory != null)
-                {
-                    clipHistory.SetMaxClipCount(config.MaxClipCount);
-                }
-            }
-            catch (Exception ex)
+            // Save configuration through ConfigurationManager with error handling
+            string errorMessage;
+            bool success = configManager.Save(config, out errorMessage);
+            
+            if (!success)
             {
                 MessageBox.Show(
-                    "Failed to save configuration: " + ex.Message,
+                    errorMessage ?? "Failed to save configuration.",
                     "Save Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
                 );
+                throw new Exception("Configuration save failed");
+            }
+            
+            // Update clip history max count if it changed
+            if (clipHistory != null)
+            {
+                clipHistory.SetMaxClipCount(config.MaxClipCount);
             }
         }
         
@@ -1139,10 +1155,18 @@ namespace ClipManager
             {
                 if (ValidateConfiguration())
                 {
-                    SaveUIToConfiguration();
-                    this.DialogResult = DialogResult.OK;
-                    this.Close();
-                    // Application exit will be handled by MainForm
+                    try
+                    {
+                        SaveUIToConfiguration();
+                        this.DialogResult = DialogResult.OK;
+                        this.Close();
+                        // Application exit will be handled by MainForm
+                    }
+                    catch (Exception)
+                    {
+                        // Error already displayed by SaveUIToConfiguration
+                        // Keep form open so user can fix issues
+                    }
                 }
             }
         }

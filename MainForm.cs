@@ -176,7 +176,19 @@ namespace ClipManager
         private void LoadConfiguration()
         {
             configManager = new ConfigurationManager();
-            config = configManager.Load();
+            string errorMessage;
+            config = configManager.Load(out errorMessage);
+            
+            // Display error message if load failed
+            if (!string.IsNullOrEmpty(errorMessage))
+            {
+                MessageBox.Show(
+                    errorMessage,
+                    "Configuration Load Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+            }
         }
 
         /// <summary>
@@ -603,7 +615,19 @@ namespace ClipManager
             if (result == DialogResult.OK)
             {
                 // Reload configuration
-                config = configManager.Load();
+                string errorMessage;
+                config = configManager.Load(out errorMessage);
+                
+                // Display error message if load failed
+                if (!string.IsNullOrEmpty(errorMessage))
+                {
+                    MessageBox.Show(
+                        errorMessage,
+                        "Configuration Load Error",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning
+                    );
+                }
 
                 // Update clipboard history max count
                 clipHistory.SetMaxClipCount(config.MaxClipCount);
