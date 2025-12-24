@@ -73,7 +73,7 @@ namespace ClipManager
                 Console.WriteLine("Invalid input: " + ex.Message);
                 return false;
             }
-            catch (UnauthorizedAccessException ex)
+            catch (UnauthorizedAccessException)
             {
                 // User-friendly error message for permission issues
                 Console.WriteLine("Access denied: Unable to save clip set. Please check file permissions.");
@@ -136,7 +136,7 @@ namespace ClipManager
                 Console.WriteLine("Invalid input: " + ex.Message);
                 return null;
             }
-            catch (UnauthorizedAccessException ex)
+            catch (UnauthorizedAccessException)
             {
                 // User-friendly error message for permission issues
                 Console.WriteLine("Access denied: Unable to load clip set. Please check file permissions.");
@@ -148,7 +148,7 @@ namespace ClipManager
                 Console.WriteLine("File error: Unable to load clip set. " + ex.Message);
                 return null;
             }
-            catch (InvalidOperationException ex)
+            catch (InvalidOperationException)
             {
                 // User-friendly error message for corrupted/invalid XML
                 Console.WriteLine("Invalid file format: The clip set file is corrupted or in an invalid format.");

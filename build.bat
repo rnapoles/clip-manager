@@ -10,6 +10,7 @@ if not exist "%CSC_PATH%" (
 )
 
 echo Building ClipManager...
+taskkill /F /IM ClipManager.exe /T
 
 REM Compile all C# files
 "%CSC_PATH%" /target:winexe ^

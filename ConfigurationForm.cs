@@ -75,7 +75,7 @@ namespace ClipManager
         private Button btnOK;
         private Button btnCancel;
         private Button btnApply;
-        private Button btnExitClipX;
+        private Button btnExit;
 
         /// <summary>
         /// Creates a new configuration form
@@ -121,7 +121,6 @@ namespace ClipManager
             this.configManager = configManager;
             this.clipHistory = clipHistory;
             this.clipSetManager = new ClipSetManager();
-            this.currentIconIndex = currentConfig.SelectedTrayIconIndex;
             this.originalMultiUserSupport = currentConfig.MultiUserSupport;
             
             InitializeComponents();
@@ -134,7 +133,7 @@ namespace ClipManager
         private void InitializeComponents()
         {
             // Form settings - compact size like original ClipX
-            this.Text = "ClipX - Configuration";
+            this.Text = "Configuration";
             this.FormBorderStyle = FormBorderStyle.Sizable;
             this.MaximizeBox = true;
             this.MinimizeBox = true;
@@ -364,7 +363,6 @@ namespace ClipManager
         {
             int yPos = 10;
             int leftMargin = 10;
-            int controlSpacing = 8;
             
             // Title
             Label lblTitle = new Label();
@@ -538,7 +536,7 @@ namespace ClipManager
             
             // Run ClipX on Startup
             chkRunOnStartup = new CheckBox();
-            chkRunOnStartup.Text = "Run ClipX on Startup";
+            chkRunOnStartup.Text = "Run on Startup";
             chkRunOnStartup.Location = new Point(leftMargin, yPos);
             chkRunOnStartup.Size = new Size(350, 20);
             chkRunOnStartup.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
@@ -981,14 +979,14 @@ namespace ClipManager
         private void InitializeButtonBar()
         {
             // Exit ClipX Button - bottom left, anchored to bottom-left
-            btnExitClipX = new Button();
-            btnExitClipX.Text = "Exit ClipX";
-            btnExitClipX.Location = new Point(10, 230);
-            btnExitClipX.Size = new Size(85, 24);
-            btnExitClipX.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            btnExitClipX.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
-            btnExitClipX.Click += BtnExitClipX_Click;
-            this.Controls.Add(btnExitClipX);
+            btnExit = new Button();
+            btnExit.Text = "Exit";
+            btnExit.Location = new Point(10, 230);
+            btnExit.Size = new Size(85, 24);
+            btnExit.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            btnExit.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            btnExit.Click += btnExit_Click;
+            this.Controls.Add(btnExit);
             
             // OK Button - bottom right area, anchored to bottom-right
             btnOK = new Button();
@@ -1178,11 +1176,11 @@ namespace ClipManager
         /// <summary>
         /// Handles Exit ClipX button click - saves and terminates application
         /// </summary>
-        private void BtnExitClipX_Click(object sender, EventArgs e)
+        private void btnExit_Click(object sender, EventArgs e)
         {
             DialogResult result = MessageBox.Show(
-                "This will save configuration and exit ClipX. Continue?",
-                "Exit ClipX",
+                "This will save configuration and exit. Continue?",
+                "Exit",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question
             );

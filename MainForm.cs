@@ -208,6 +208,9 @@ namespace ClipManager
                     MessageBoxIcon.Warning
                 );
             }
+            
+            // Update tray icon to match configured selection
+            RefreshTrayIcon();
         }
 
         /// <summary>
