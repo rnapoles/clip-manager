@@ -401,6 +401,9 @@ namespace ClipManager
             // Clear existing items
             trayMenu.Items.Clear();
 
+            // Create Clipboard submenu
+            ToolStripMenuItem clipboardSubmenu = new ToolStripMenuItem("Clipboard");
+
             // Try to get current clipboard content
             ClipItem currentClipboard = null;
             try
@@ -412,7 +415,7 @@ namespace ClipManager
                 // Ignore clipboard access errors
             }
 
-            // Add current clipboard as first item if available
+            // Add current clipboard as first item in submenu if available
             if (currentClipboard != null)
             {
                 ToolStripMenuItem currentItem = CreateMenuItemForClip(currentClipboard, true);
@@ -421,11 +424,11 @@ namespace ClipManager
                 ClipItem capturedClip = currentClipboard;
                 currentItem.Click += (s, e) => OnClipSelected(capturedClip);
                 
-                trayMenu.Items.Add(currentItem);
-                trayMenu.Items.Add(new ToolStripSeparator());
+                clipboardSubmenu.DropDownItems.Add(currentItem);
+                clipboardSubmenu.DropDownItems.Add(new ToolStripSeparator());
             }
 
-            // Add recent clips
+            // Add recent clips to submenu
             var clips = clipHistory.GetClips();
             int maxItems = Math.Min(clips.Count, config.MaxTrayMenuItems);
 
@@ -440,12 +443,20 @@ namespace ClipManager
                     ClipItem capturedClip = clip;
                     clipItem.Click += (s, e) => OnClipSelectedAndMoveToTop(capturedClip);
                     
-                    trayMenu.Items.Add(clipItem);
+                    clipboardSubmenu.DropDownItems.Add(clipItem);
                 }
-
-                // Add separator after clips
-                trayMenu.Items.Add(new ToolStripSeparator());
             }
+            else if (currentClipboard == null)
+            {
+                // If no clips and no current clipboard, show empty message
+                ToolStripMenuItem emptyItem = new ToolStripMenuItem("No clips available");
+                emptyItem.Enabled = false;
+                clipboardSubmenu.DropDownItems.Add(emptyItem);
+            }
+
+            // Add the Clipboard submenu to the main menu
+            trayMenu.Items.Add(clipboardSubmenu);
+            trayMenu.Items.Add(new ToolStripSeparator());
 
             // Add standard menu items
             ToolStripMenuItem configItem = new ToolStripMenuItem("Configuration");
