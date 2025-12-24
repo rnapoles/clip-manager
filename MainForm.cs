@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
+using System.Runtime.InteropServices;
 using ClipManager.Models;
 
 namespace ClipManager
@@ -12,6 +13,22 @@ namespace ClipManager
     /// </summary>
     public class MainForm : Form
     {
+        // Win32 API imports for forcing focus
+        [DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(IntPtr hWnd);
+        
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+        
+        [DllImport("user32.dll")]
+        private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
+        
+        [DllImport("user32.dll")]
+        private static extern uint GetWindowThreadProcessId(IntPtr hWnd, IntPtr ProcessId);
+        
+        [DllImport("kernel32.dll")]
+        private static extern uint GetCurrentThreadId();
+
         private NotifyIcon trayIcon;
         private ContextMenuStrip trayMenu;
         private ContextMenuStrip currentClipMenu;
@@ -249,7 +266,7 @@ namespace ClipManager
             {
                 bool success = hotkeyManager.RegisterHotkey(
                     config.SearchHotkey,
-                    () => ShowSearchDialog()
+                    () => ShowSearchDialog(config.AddSearchItemWithHotkey)
                 );
                 
                 if (!success)
@@ -570,11 +587,77 @@ namespace ClipManager
             // Focus the search box if it was added
             if (searchBox != null)
             {
-                // Use BeginInvoke to focus after the menu is shown
+                // Capture the search box reference for the event handler
+                TextBox capturedSearchBox = searchBox;
+                ContextMenuStrip capturedMenu = currentClipMenu;
+                
+                // Use multiple approaches to ensure focus
+                currentClipMenu.Opening += (s, e) =>
+                {
+                    capturedSearchBox.Select();
+                    capturedSearchBox.Focus();
+                };
+                
+                // Also use BeginInvoke to focus after the menu is fully shown
                 currentClipMenu.BeginInvoke(new Action(() =>
                 {
-                    searchBox.Focus();
+                    // Force the menu window to foreground first
+                    ForceControlFocus(capturedSearchBox);
+                    
+                    capturedSearchBox.Select();
+                    capturedSearchBox.Focus();
+                    
+                    // Clear placeholder text immediately if present
+                    if (capturedSearchBox.Text == "Search..." && capturedSearchBox.ForeColor == Color.Gray)
+                    {
+                        capturedSearchBox.Text = "";
+                        capturedSearchBox.ForeColor = Color.Black;
+                    }
                 }));
+            }
+        }
+
+        /// <summary>
+        /// Forces focus to a control using Win32 API
+        /// </summary>
+        /// <param name="control">The control to focus</param>
+        private void ForceControlFocus(Control control)
+        {
+            try
+            {
+                // Get the handle of the control's top-level parent (the menu)
+                IntPtr menuHandle = control.TopLevelControl != null ? 
+                    control.TopLevelControl.Handle : control.Handle;
+                
+                // Get current foreground window
+                IntPtr foregroundWindow = GetForegroundWindow();
+                
+                if (foregroundWindow != menuHandle)
+                {
+                    // Get thread IDs
+                    uint foregroundThreadId = GetWindowThreadProcessId(foregroundWindow, IntPtr.Zero);
+                    uint currentThreadId = GetCurrentThreadId();
+                    
+                    // Attach input threads
+                    if (foregroundThreadId != currentThreadId)
+                    {
+                        AttachThreadInput(currentThreadId, foregroundThreadId, true);
+                        SetForegroundWindow(menuHandle);
+                        AttachThreadInput(currentThreadId, foregroundThreadId, false);
+                    }
+                    else
+                    {
+                        SetForegroundWindow(menuHandle);
+                    }
+                }
+                
+                // Now focus the control
+                control.Focus();
+            }
+            catch
+            {
+                // If Win32 calls fail, just try regular focus
+                control.Focus();
             }
         }
 
@@ -725,14 +808,11 @@ namespace ClipManager
         /// <returns>A configured ToolStripMenuItem</returns>
         private ToolStripMenuItem CreateMenuItemForClip(ClipItem clip, bool isCurrentClipboard)
         {
-            ToolStripMenuItem menuItem;
+            ToolStripMenuItem menuItem = new ToolStripMenuItem();
 
             // Handle bitmap clips with graphical menu items if enabled
             if (clip.ContentType == ClipContentType.Bitmap && config.UseGraphicalMenuItems)
             {
-                // Create menu item with bitmap image
-                menuItem = new ToolStripMenuItem();
-                
                 try
                 {
                     // Convert byte array to bitmap
@@ -747,9 +827,14 @@ namespace ClipManager
                             config.GraphicalItemHeight
                         );
                         
-                        menuItem.Image = scaledBitmap;
-                        menuItem.Text = ""; // No text for graphical items
-                        menuItem.ImageScaling = ToolStripItemImageScaling.None;
+                        // Store the bitmap in the Tag for owner-draw
+                        menuItem.Tag = new MenuItemData { Bitmap = scaledBitmap, IsGraphical = true };
+                        menuItem.Text = " "; // Minimal text
+                        
+                        // Enable owner draw for custom sizing
+                        menuItem.Paint += MenuItem_Paint;
+                        menuItem.AutoSize = false;
+                        menuItem.Size = new Size(scaledBitmap.Width + 10, scaledBitmap.Height + 4);
                     }
                 }
                 catch
@@ -761,6 +846,7 @@ namespace ClipManager
                         preview = "📋 " + preview;
                     }
                     menuItem.Text = preview;
+                    menuItem.Tag = new MenuItemData { IsGraphical = false };
                 }
             }
             else
@@ -784,10 +870,44 @@ namespace ClipManager
                     preview = "📋 " + preview;
                 }
                 
-                menuItem = new ToolStripMenuItem(preview);
+                menuItem.Text = preview;
+                menuItem.Tag = new MenuItemData { IsGraphical = false };
             }
 
             return menuItem;
+        }
+
+        /// <summary>
+        /// Custom paint handler for menu items to support different heights
+        /// </summary>
+        private void MenuItem_Paint(object sender, PaintEventArgs e)
+        {
+            ToolStripMenuItem item = sender as ToolStripMenuItem;
+            if (item == null) return;
+
+            MenuItemData data = item.Tag as MenuItemData;
+            if (data == null || !data.IsGraphical || data.Bitmap == null) return;
+
+            // Fill background
+            Color backColor = item.Selected ? SystemColors.Highlight : SystemColors.Menu;
+            using (SolidBrush brush = new SolidBrush(backColor))
+            {
+                e.Graphics.FillRectangle(brush, e.ClipRectangle);
+            }
+
+            // Draw the bitmap centered
+            int x = (item.Width - data.Bitmap.Width) / 2;
+            int y = (item.Height - data.Bitmap.Height) / 2;
+            e.Graphics.DrawImage(data.Bitmap, x, y);
+        }
+
+        /// <summary>
+        /// Helper class to store menu item data
+        /// </summary>
+        private class MenuItemData
+        {
+            public Bitmap Bitmap { get; set; }
+            public bool IsGraphical { get; set; }
         }
 
         /// <summary>
@@ -881,12 +1001,12 @@ namespace ClipManager
         /// <summary>
         /// Shows the search dialog or adds search to popup based on configuration
         /// </summary>
-        private void ShowSearchDialog()
+        private void ShowSearchDialog(bool ShowClipList)
         {
-            if (config.AddSearchItemWithHotkey)
+            if (ShowClipList)
             {
                 // Add search item to popup menu
-                ShowClipListWithSearch();
+                ShowClipListWithSearch(true);
             }
             else
             {
@@ -1149,7 +1269,7 @@ namespace ClipManager
         /// </summary>
         private void ManageItem_Click(object sender, EventArgs e)
         {
-            ShowSearchDialog();
+            ShowSearchDialog(false);
         }
 
         /// <summary>
