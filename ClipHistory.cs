@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Windows.Forms;
 using ClipManager.Models;
 
 namespace ClipManager
@@ -112,7 +113,10 @@ namespace ClipManager
                 return AreBitmapsEqual(clip1.BitmapContent, clip2.BitmapContent);
             }
 
-            return false;
+            int hash1 = clip1.GetHashCode();
+            int hash2 = clip2.GetHashCode();
+
+            return hash1 == hash2;
         }
 
         /// <summary>
