@@ -43,6 +43,11 @@ namespace ClipManager
         {
             if (config.MultiUserSupport)
             {
+                // Store in shared application directory (./data)
+                return Path.Combine("data", "history.xml");
+            }
+            else
+            {
                 // Store in user's AppData folder
                 string appDataFolder = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
@@ -50,11 +55,7 @@ namespace ClipManager
                 );
                 return Path.Combine(appDataFolder, "history.xml");
             }
-            else
-            {
-                // Store in shared application directory (./data)
-                return Path.Combine("data", "history.xml");
-            }
+
         }
         
         /// <summary>

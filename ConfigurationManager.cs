@@ -47,7 +47,7 @@ namespace ClipManager
                     }
                     
                     // Migrate configuration to add any missing properties with defaults
-                    config = MigrateConfiguration(config);
+                    //config = MigrateConfiguration(config);
                     return config;
                 }
             }
