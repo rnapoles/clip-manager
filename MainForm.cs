@@ -4,6 +4,7 @@ using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
+using System.Threading;
 using ClipManager.Models;
 
 namespace ClipManager
@@ -40,7 +41,7 @@ namespace ClipManager
         private ClipboardWriter clipboardWriter;
         private ClipSetManager clipSetManager;
         private HistoryManager historyManager;
-        private Timer menuCloseTimer;
+        private System.Windows.Forms.Timer menuCloseTimer;
         
         private static readonly string HistoryFilePath = Path.Combine("data", "history.xml");
 
@@ -92,7 +93,7 @@ namespace ClipManager
             trayMenu.Closed += (s, e) => StopMenuCloseMonitoring();
             
             // Create timer for monitoring menu focus
-            menuCloseTimer = new Timer();
+            menuCloseTimer = new System.Windows.Forms.Timer();
             menuCloseTimer.Interval = 100; // Check every 100ms
             menuCloseTimer.Tick += MenuCloseTimer_Tick;
         }
@@ -257,7 +258,7 @@ namespace ClipManager
                 
                 if (!success)
                 {
-                    Console.WriteLine("Failed to register show clips hotkey");
+                    MessageBox.Show("Failed to register show clips hotkey");
                 }
             }
 
@@ -271,7 +272,7 @@ namespace ClipManager
                 
                 if (!success)
                 {
-                    Console.WriteLine("Failed to register search hotkey");
+                    MessageBox.Show("Failed to register search hotkey");
                 }
             }
 
@@ -285,7 +286,7 @@ namespace ClipManager
                 
                 if (!success)
                 {
-                    Console.WriteLine("Failed to register online search hotkey");
+                    MessageBox.Show("Failed to register online search hotkey");
                 }
             }
 
@@ -299,7 +300,7 @@ namespace ClipManager
                 
                 if (!success)
                 {
-                    Console.WriteLine("Failed to register primary paste hotkey");
+                    MessageBox.Show("Failed to register primary paste hotkey");
                 }
             }
 
@@ -313,7 +314,7 @@ namespace ClipManager
                 
                 if (!success)
                 {
-                    Console.WriteLine("Failed to register secondary paste hotkey");
+                    MessageBox.Show("Failed to register secondary paste hotkey");
                 }
             }
 
@@ -327,7 +328,7 @@ namespace ClipManager
                 
                 if (!success)
                 {
-                    Console.WriteLine("Failed to register navigate hotkey");
+                    MessageBox.Show("Failed to register navigate hotkey");
                 }
             }
 
@@ -341,7 +342,7 @@ namespace ClipManager
                 
                 if (!success)
                 {
-                    Console.WriteLine("Failed to register Google search hotkey");
+                    MessageBox.Show("Failed to register Google search hotkey");
                 }
             }
         }
@@ -1211,7 +1212,7 @@ namespace ClipManager
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine("Failed to update tray icon: {0}", ex.Message);
+                    MessageBox.Show("Failed to update tray icon: {0}", ex.Message);
                     // Keep existing icon on error
                 }
             }
@@ -1516,7 +1517,7 @@ namespace ClipManager
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error during auto-save: {0}", ex.Message);
+                MessageBox.Show("Error during auto-save: {0}", ex.Message);
                 // Continue - not a critical error
             }
         }
@@ -1577,11 +1578,32 @@ namespace ClipManager
         [STAThread]
         static void Main()
         {
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-            
-            MainForm mainForm = new MainForm();
-            Application.Run(mainForm);
+            // Create a named mutex to ensure single instance
+            bool createdNew;
+            using (Mutex mutex = new Mutex(true, "ClipManager_SingleInstance_Mutex", out createdNew))
+            {
+                if (!createdNew)
+                {
+                    // Another instance is already running
+                    MessageBox.Show(
+                        "ClipManager is already running. Check the system tray.",
+                        "ClipManager",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information
+                    );
+                    return;
+                }
+
+                // Keep the mutex alive until the application exits
+                GC.KeepAlive(mutex);
+
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                
+                MainForm mainForm = new MainForm();
+                Application.Run(mainForm);
+                
+            }
         }
     }
 }
