@@ -1048,7 +1048,7 @@ namespace ClipManager
 
             if(searchForm == null || searchForm.IsDisposed){
               searchForm = new SearchForm(clipHistory, clipboardWriter);
-              this.FormClosing += SearchFormOnClosing;              
+              //this.FormClosing += SearchFormOnClosing;              
             } 
 
             searchForm.Show();
@@ -1605,6 +1605,13 @@ namespace ClipManager
             {
                 trayIcon.Visible = false;
                 trayIcon.Dispose();
+            }
+
+            // Hide and dispose searchForm
+            if (searchForm != null)
+            {
+                searchForm.Visible = false;
+                searchForm.Dispose();
             }
 
             base.OnFormClosing(e);
