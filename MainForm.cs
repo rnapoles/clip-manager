@@ -30,6 +30,13 @@ namespace ClipManager
         [DllImport("kernel32.dll")]
         private static extern uint GetCurrentThreadId();
 
+        [DllImport("user32.dll")]
+        public static extern IntPtr SetActiveWindow(IntPtr hWnd);
+
+        [DllImport("User32.DLL")]
+        private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+        private const int SW_RESTORE = 9;
+
         private NotifyIcon trayIcon;
         private ContextMenuStrip trayMenu;
         private ContextMenuStrip currentClipMenu;
@@ -42,7 +49,8 @@ namespace ClipManager
         private ClipSetManager clipSetManager;
         private HistoryManager historyManager;
         private System.Windows.Forms.Timer menuCloseTimer;
-        
+        private SearchForm searchForm;
+
         private static readonly string HistoryFilePath = Path.Combine("data", "history.xml");
 
         public MainForm()
@@ -666,6 +674,10 @@ namespace ClipManager
                     }
                 }
                 
+                if(control is Form){
+                    ShowWindow(control.Handle, SW_RESTORE);
+                }
+                
                 // Now focus the control
                 control.Focus();
             }
@@ -1018,7 +1030,7 @@ namespace ClipManager
         /// </summary>
         private void ShowSearchDialog(bool ShowClipList)
         {
-            if (ShowClipList)
+            /*if (ShowClipList)
             {
                 // Add search item to popup menu
                 ShowClipListWithSearch(true);
@@ -1028,7 +1040,33 @@ namespace ClipManager
                 // Open separate search window
                 SearchForm searchForm = new SearchForm(clipHistory, clipboardWriter);
                 searchForm.ShowDialog();
+            }*/
+
+            if(searchForm != null && searchForm.Visible){
+              return;
             }
+
+            if(searchForm == null || searchForm.IsDisposed){
+              searchForm = new SearchForm(clipHistory, clipboardWriter);
+              this.FormClosing += SearchFormOnClosing;              
+            } 
+
+            searchForm.Show();
+            searchForm.TopMost = true;
+            searchForm.BringToFront();
+            searchForm.Activate();
+            //SetActiveWindow(searchForm.Handle);
+            ForceControlFocus(searchForm);
+
+        }
+
+        private void SearchFormOnClosing(object sender, FormClosingEventArgs e)
+        {
+            // Cancel the closing event, which prevents the form from being disposed
+            e.Cancel = true; 
+
+            // Hide the form instead of closing it
+            this.Hide(); 
         }
 
         /// <summary>
