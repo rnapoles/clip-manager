@@ -52,7 +52,7 @@ namespace ClipManager.Models
             IgnoreText = false;
             IgnoreBitmap = false;
             IgnoreFileList = false;
-            MaxTrayMenuItems = 15;
+            MaxTrayMenuItems = 100;
             
             // History and session settings
             SaveHistoryAcrossSessions = true;

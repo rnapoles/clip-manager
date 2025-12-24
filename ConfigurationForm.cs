@@ -27,6 +27,7 @@ namespace ClipManager
         // General tab controls
         private NumericUpDown numMaxClipboards;
         private Label lblMaxClipboardsError;
+        private NumericUpDown numMaxTrayItems;
         private CheckBox chkSaveHistory;
         private CheckBox chkPurgeBitmaps;
         private CheckBox chkMultiUser;
@@ -138,7 +139,7 @@ namespace ClipManager
             this.MaximizeBox = true;
             this.MinimizeBox = true;
             this.StartPosition = FormStartPosition.CenterScreen;
-            this.Width = 550;
+            this.Width = 600;
             this.Height = 320;
             this.BackColor = Color.FromArgb(240, 240, 240);
             this.MinimumSize = new Size(500, 280);
@@ -158,6 +159,8 @@ namespace ClipManager
             // Show General tab by default
             tabListBox.SelectedIndex = 0;
             SwitchTab("General");
+
+            this.Height = 600;
         }
         
         /// <summary>
@@ -239,6 +242,7 @@ namespace ClipManager
             panelPlugins.Visible = false;
             panelPlugins.AutoScroll = true;
             contentGroupBox.Controls.Add(panelPlugins);
+            
         }
         
         /// <summary>
@@ -411,6 +415,32 @@ namespace ClipManager
             lblMaxClipboardsError.Visible = false;
             panelGeneral.Controls.Add(lblMaxClipboardsError);
             yPos += 5;
+            
+            // Maximum tray menu items
+            Label lblMaxTrayItems = new Label();
+            lblMaxTrayItems.Text = "Show in tray menu";
+            lblMaxTrayItems.Location = new Point(leftMargin, yPos + 3);
+            lblMaxTrayItems.Size = new Size(100, 18);
+            lblMaxTrayItems.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            panelGeneral.Controls.Add(lblMaxTrayItems);
+            
+            numMaxTrayItems = new NumericUpDown();
+            numMaxTrayItems.Location = new Point(leftMargin + 105, yPos);
+            numMaxTrayItems.Size = new Size(60, 22);
+            numMaxTrayItems.Minimum = 4;
+            numMaxTrayItems.Maximum = 1024;
+            numMaxTrayItems.Value = 15;
+            numMaxTrayItems.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            numMaxTrayItems.ValueChanged += OnControlValueChanged;
+            panelGeneral.Controls.Add(numMaxTrayItems);
+            
+            Label lblTrayItemsUnit = new Label();
+            lblTrayItemsUnit.Text = "items [4-1024]";
+            lblTrayItemsUnit.Location = new Point(leftMargin + 170, yPos + 3);
+            lblTrayItemsUnit.Size = new Size(120, 18);
+            lblTrayItemsUnit.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
+            panelGeneral.Controls.Add(lblTrayItemsUnit);
+            yPos += 30;
             
             // Save history across sessions
             chkSaveHistory = new CheckBox();
@@ -823,32 +853,32 @@ namespace ClipManager
             yPos += 10;
             
             // Default item selection
-            Label lblDefaultItem = new Label();
-            lblDefaultItem.Text = "Default item:";
-            lblDefaultItem.Location = new Point(leftMargin, yPos);
-            lblDefaultItem.Size = new Size(350, 18);
-            lblDefaultItem.Font = new Font("Tahoma", 8.25F, FontStyle.Bold);
-            panelPopup.Controls.Add(lblDefaultItem);
-            yPos += 22;
+            GroupBox grpDefaultItem = new GroupBox();
+            grpDefaultItem.Text = "Default item";
+            grpDefaultItem.Location = new Point(leftMargin, yPos);
+            grpDefaultItem.Size = new Size(370, 50);
+            grpDefaultItem.Font = new Font("Tahoma", 8.25F, FontStyle.Bold);
+            panelPopup.Controls.Add(grpDefaultItem);
             
             radioLastClipboard = new RadioButton();
             radioLastClipboard.Text = "Last clipboard";
-            radioLastClipboard.Location = new Point(leftMargin + 10, yPos);
+            radioLastClipboard.Location = new Point(10, 20);
             radioLastClipboard.Size = new Size(150, 20);
             radioLastClipboard.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
             radioLastClipboard.Checked = false;
             radioLastClipboard.CheckedChanged += OnControlValueChanged;
-            panelPopup.Controls.Add(radioLastClipboard);
+            grpDefaultItem.Controls.Add(radioLastClipboard);
             
             radioSecondToLast = new RadioButton();
             radioSecondToLast.Text = "Second-to-last clipboard";
-            radioSecondToLast.Location = new Point(leftMargin + 170, yPos);
+            radioSecondToLast.Location = new Point(170, 20);
             radioSecondToLast.Size = new Size(180, 20);
             radioSecondToLast.Font = new Font("Tahoma", 8.25F, FontStyle.Regular);
             radioSecondToLast.Checked = true;
             radioSecondToLast.CheckedChanged += OnControlValueChanged;
-            panelPopup.Controls.Add(radioSecondToLast);
-            yPos += 30;
+            grpDefaultItem.Controls.Add(radioSecondToLast);
+            
+            yPos += 60;
             
             // Add search item when triggered with hotkey
             chkAddSearchItem = new CheckBox();
@@ -1080,6 +1110,7 @@ namespace ClipManager
         {
             // Save General tab values
             config.MaxClipCount = (int)numMaxClipboards.Value;
+            config.MaxTrayMenuItems = (int)numMaxTrayItems.Value;
             config.SaveHistoryAcrossSessions = chkSaveHistory.Checked;
             config.PurgeBitmapsBetweenSessions = chkPurgeBitmaps.Checked;
             
@@ -1212,6 +1243,7 @@ namespace ClipManager
         {
             // Load General tab values with safe defaults
             numMaxClipboards.Value = Math.Max(4, Math.Min(1024, config.MaxClipCount));
+            numMaxTrayItems.Value = Math.Max(4, Math.Min(1024, config.MaxTrayMenuItems));
             chkSaveHistory.Checked = config.SaveHistoryAcrossSessions;
             chkPurgeBitmaps.Checked = config.PurgeBitmapsBetweenSessions;
             chkMultiUser.Checked = config.MultiUserSupport;
