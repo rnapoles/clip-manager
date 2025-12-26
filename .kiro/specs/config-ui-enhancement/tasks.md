@@ -411,5 +411,11 @@
   - Don't create or use dlls, use .cs files
   - _Requirements: Deployment_
 
-- [ ] 26. Checkpoint - Ensure all tests pass
+- [x] 26. Create solution file .sln
+
+  - Include all source files and resources
+  - Set target to .NET Framework 4.0
+  - Generate ClipManager.exe output
+
+- [ ] 27. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
