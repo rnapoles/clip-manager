@@ -509,6 +509,39 @@ namespace ClipManager
         }
 
         /// <summary>
+        /// Removes all clips of a specific content type from the history
+        /// </summary>
+        /// <param name="contentType">The content type to remove</param>
+        /// <returns>The number of clips removed</returns>
+        public int RemoveClipsByType(ClipContentType contentType)
+        {
+            int removedCount = 0;
+            
+            // Iterate backwards to safely remove items while iterating
+            for (int i = _clips.Count - 1; i >= 0; i--)
+            {
+                if (_clips[i].ContentType == contentType)
+                {
+                    _clips.RemoveAt(i);
+                    removedCount++;
+                }
+            }
+            
+            // Track changes for auto-save if any clips were removed
+            if (removedCount > 0)
+            {
+                _changesSinceLastSave++;
+                if (_changesSinceLastSave >= 10)
+                {
+                    _changesSinceLastSave = 0;
+                    OnAutoSaveRequested();
+                }
+            }
+            
+            return removedCount;
+        }
+
+        /// <summary>
         /// Updates the text content of a specific clip
         /// </summary>
         /// <param name="clip">The clip to update</param>

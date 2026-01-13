@@ -521,6 +521,10 @@ namespace ClipManager
             loadClipSetItem.Click += LoadClipSetItem_Click;
             trayMenu.Items.Add(loadClipSetItem);
 
+            ToolStripMenuItem clearBitmapsItem = new ToolStripMenuItem("Clear All Bitmaps");
+            clearBitmapsItem.Click += ClearBitmapsItem_Click;
+            trayMenu.Items.Add(clearBitmapsItem);
+
             trayMenu.Items.Add(new ToolStripSeparator());
 
             ToolStripMenuItem exitItem = new ToolStripMenuItem("Exit");
@@ -1459,6 +1463,33 @@ namespace ClipManager
                         MessageBoxIcon.Error
                     );
                 }
+            }
+        }
+
+        /// <summary>
+        /// Handles clear all bitmaps menu item click
+        /// </summary>
+        private void ClearBitmapsItem_Click(object sender, EventArgs e)
+        {
+            // Confirm with user before clearing
+            DialogResult result = MessageBox.Show(
+                "Are you sure you want to clear all bitmap entries from the clipboard history?",
+                "Clear All Bitmaps",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question
+            );
+
+            if (result == DialogResult.Yes)
+            {
+                // Remove all bitmap clips from history
+                int removedCount = clipHistory.RemoveClipsByType(ClipContentType.Bitmap);
+
+                MessageBox.Show(
+                    string.Format("{0} bitmap(s) removed from clipboard history.", removedCount),
+                    "ClipManager",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information
+                );
             }
         }
 
