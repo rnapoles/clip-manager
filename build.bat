@@ -19,6 +19,7 @@ REM Compile all C# files
     /reference:System.Windows.Forms.dll ^
     /reference:System.Drawing.dll ^
     /reference:System.Xml.dll ^
+    Properties\AssemblyInfo.cs ^
     CaretPositionDetector.cs ^
     ClipboardMonitor.cs ^
     ClipboardWriter.cs ^

@@ -10,6 +10,7 @@ namespace ClipManager
     {
         private const string RegistryKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string ApplicationName = "ClipManager";
+        //private const string ApplicationDescription = "Clipboard Manager - Manages clipboard history and hotkeys";
 
         /// <summary>
         /// Enables the application to start automatically with Windows by creating a registry entry
@@ -38,6 +39,10 @@ namespace ClipManager
 
                     // Set the registry value with the application path
                     key.SetValue(ApplicationName, applicationPath);
+                    
+                    // Set the description for the startup entry (helps users identify it)
+                    //key.SetValue(ApplicationName + "Description", ApplicationDescription);
+                    
                     return true;
                 }
             }
@@ -80,6 +85,13 @@ namespace ClipManager
                     if (value != null)
                     {
                         key.DeleteValue(ApplicationName);
+                    }
+                    
+                    // Also remove the description if it exists
+                    object descValue = key.GetValue(ApplicationName + "Description");
+                    if (descValue != null)
+                    {
+                        key.DeleteValue(ApplicationName + "Description");
                     }
                     
                     // Return true even if the value didn't exist (desired state achieved)
