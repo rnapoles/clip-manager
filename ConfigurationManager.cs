@@ -17,7 +17,28 @@ namespace ClipManager
             "ClipManager"
         );
         
-        private static readonly string ConfigFilePath = Path.Combine(AppDataFolder, "config.xml");
+        private static readonly string SharedDataFolder = "data";
+        
+        private Configuration currentConfig;
+
+        /// <summary>
+        /// Gets the configuration file path based on MultiUserSupport setting
+        /// </summary>
+        /// <param name="multiUserSupport">Whether multi-user support is enabled</param>
+        /// <returns>Full path to configuration file</returns>
+        private string GetConfigFilePath(bool multiUserSupport)
+        {
+            if (multiUserSupport)
+            {
+                // Store in user's AppData folder
+                return Path.Combine(AppDataFolder, "config.xml");
+            }
+            else
+            {
+                // Store in shared application directory (./data)
+                return Path.Combine(SharedDataFolder, "config.xml");
+            }
+        }
 
         /// <summary>
         /// Loads configuration from disk, or returns default configuration if file doesn't exist
@@ -30,55 +51,82 @@ namespace ClipManager
             
             try
             {
-                // If config file doesn't exist, return default configuration
-                if (!File.Exists(ConfigFilePath))
+                // Try loading from both locations (for migration scenarios)
+                Configuration config = TryLoadFromLocation(true) ?? TryLoadFromLocation(false);
+                
+                if (config == null)
                 {
-                    return new Configuration();
+                    config = new Configuration();
                 }
-
-                // Read and deserialize the configuration file
-                XmlSerializer serializer = new XmlSerializer(typeof(Configuration));
-                using (FileStream stream = new FileStream(ConfigFilePath, FileMode.Open, FileAccess.Read))
-                {
-                    Configuration config = (Configuration)serializer.Deserialize(stream);
-                    if (config == null)
-                    {
-                        return new Configuration();
-                    }
-                    
-                    // Migrate configuration to add any missing properties with defaults
-                    //config = MigrateConfiguration(config);
-                    return config;
-                }
+                
+                currentConfig = config;
+                return config;
             }
             catch (UnauthorizedAccessException ex)
             {
                 errorMessage = "Access denied when loading configuration file.\n\n" +
-                              "Please ensure you have read permissions to:\n" + ConfigFilePath +
-                              "\n\nUsing default configuration.";
+                              "Please ensure you have read permissions.\n\nUsing default configuration.";
                 Console.WriteLine("Error loading configuration: " + ex.Message);
-                return new Configuration();
+                currentConfig = new Configuration();
+                return currentConfig;
             }
             catch (IOException ex)
             {
                 errorMessage = "File system error when loading configuration:\n\n" + ex.Message + 
                               "\n\nUsing default configuration.";
                 Console.WriteLine("Error loading configuration: " + ex.Message);
-                return new Configuration();
+                currentConfig = new Configuration();
+                return currentConfig;
             }
             catch (InvalidOperationException ex)
             {
                 errorMessage = "Configuration file is corrupted or invalid:\n\n" + ex.Message + 
                               "\n\nUsing default configuration.";
                 Console.WriteLine("Error loading configuration: " + ex.Message);
-                return new Configuration();
+                currentConfig = new Configuration();
+                return currentConfig;
             }
             catch (Exception ex)
             {
                 errorMessage = "Unexpected error when loading configuration:\n\n" + ex.Message +
                               "\n\nUsing default configuration.";
                 Console.WriteLine("Error loading configuration: " + ex.Message);
-                return new Configuration();
+                currentConfig = new Configuration();
+                return currentConfig;
+            }
+        }
+        
+        /// <summary>
+        /// Attempts to load configuration from a specific location
+        /// </summary>
+        /// <param name="multiUserSupport">Whether to load from multi-user location</param>
+        /// <returns>Configuration object if found, null otherwise</returns>
+        private Configuration TryLoadFromLocation(bool multiUserSupport)
+        {
+            try
+            {
+                string configPath = GetConfigFilePath(multiUserSupport);
+                
+                if (!File.Exists(configPath))
+                {
+                    return null;
+                }
+
+                XmlSerializer serializer = new XmlSerializer(typeof(Configuration));
+                using (FileStream stream = new FileStream(configPath, FileMode.Open, FileAccess.Read))
+                {
+                    Configuration config = (Configuration)serializer.Deserialize(stream);
+                    if (config != null)
+                    {
+                        Console.WriteLine("Loaded configuration from: {0}", configPath);
+                    }
+                    return config;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Could not load from location (MultiUser={0}): {1}", multiUserSupport, ex.Message);
+                return null;
             }
         }
         
@@ -117,28 +165,43 @@ namespace ClipManager
                     return false;
                 }
 
-                // Ensure the application data folder exists
-                if (!Directory.Exists(AppDataFolder))
+                // Check if MultiUserSupport setting changed and migrate if needed
+                if (currentConfig != null && currentConfig.MultiUserSupport != config.MultiUserSupport)
                 {
-                    Directory.CreateDirectory(AppDataFolder);
+                    MigrateConfigLocation(currentConfig.MultiUserSupport, config.MultiUserSupport);
+                }
+
+                // Get the appropriate config file path
+                string configPath = GetConfigFilePath(config.MultiUserSupport);
+                
+                // Ensure the directory exists
+                string directory = Path.GetDirectoryName(configPath);
+                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                {
+                    Directory.CreateDirectory(directory);
                 }
 
                 // Serialize and write the configuration file
                 XmlSerializer serializer = new XmlSerializer(typeof(Configuration));
-                using (FileStream stream = new FileStream(ConfigFilePath, FileMode.Create, FileAccess.Write))
+                using (FileStream stream = new FileStream(configPath, FileMode.Create, FileAccess.Write))
                 {
                     serializer.Serialize(stream, config);
                 }
 
+                Console.WriteLine("Saved configuration to: {0}", configPath);
+
                 // Apply startup setting to Windows registry
                 ApplyStartupSetting(config.RunOnStartup);
+
+                // Update current config reference
+                currentConfig = config;
 
                 return true;
             }
             catch (UnauthorizedAccessException ex)
             {
                 errorMessage = "Access denied when saving configuration file.\n\n" +
-                              "Please ensure you have write permissions to:\n" + ConfigFilePath;
+                              "Please ensure you have write permissions.";
                 Console.WriteLine("Error saving configuration: " + ex.Message);
                 return false;
             }
@@ -373,12 +436,63 @@ namespace ClipManager
         }
 
         /// <summary>
-        /// Gets the path where configuration is stored
+        /// Gets the path where configuration is stored (uses current config's MultiUserSupport setting)
         /// </summary>
         /// <returns>Full path to configuration file</returns>
         public string GetConfigFilePath()
         {
-            return ConfigFilePath;
+            bool multiUserSupport = currentConfig != null ? currentConfig.MultiUserSupport : true;
+            return GetConfigFilePath(multiUserSupport);
+        }
+        
+        /// <summary>
+        /// Migrates configuration file from one storage location to another
+        /// (used when MultiUserSupport setting changes)
+        /// </summary>
+        /// <param name="fromMultiUser">Previous multi-user setting</param>
+        /// <param name="toMultiUser">New multi-user setting</param>
+        /// <returns>True if migration was successful or not needed, false on error</returns>
+        private bool MigrateConfigLocation(bool fromMultiUser, bool toMultiUser)
+        {
+            // No migration needed if setting didn't change
+            if (fromMultiUser == toMultiUser)
+            {
+                return true;
+            }
+            
+            try
+            {
+                string sourcePath = GetConfigFilePath(fromMultiUser);
+                string destPath = GetConfigFilePath(toMultiUser);
+                
+                // Only migrate if source file exists
+                if (!File.Exists(sourcePath))
+                {
+                    Console.WriteLine("No config file to migrate");
+                    return true;
+                }
+                
+                // Ensure destination directory exists
+                string destDirectory = Path.GetDirectoryName(destPath);
+                if (!string.IsNullOrEmpty(destDirectory) && !Directory.Exists(destDirectory))
+                {
+                    Directory.CreateDirectory(destDirectory);
+                }
+                
+                // Copy the file to new location
+                File.Copy(sourcePath, destPath, true);
+                
+                // Delete the old file
+                File.Delete(sourcePath);
+                
+                Console.WriteLine("Migrated config from {0} to {1}", sourcePath, destPath);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error migrating config: {0}", ex.Message);
+                return false;
+            }
         }
 
         /// <summary>
