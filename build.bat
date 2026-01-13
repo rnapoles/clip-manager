@@ -15,7 +15,7 @@ taskkill /F /IM ClipManager.exe /T
 REM Compile all C# files
 "%CSC_PATH%" /target:winexe ^
     /out:ClipManager.exe ^
-    /main:ClipManager.MainForm ^
+    /main:ClipManager.ClipManager ^
     /reference:System.Windows.Forms.dll ^
     /reference:System.Drawing.dll ^
     /reference:System.Xml.dll ^
@@ -24,6 +24,7 @@ REM Compile all C# files
     ClipboardMonitor.cs ^
     ClipboardWriter.cs ^
     ClipHistory.cs ^
+    ClipManager.cs ^
     ClipSetManager.cs ^
     ConfigurationForm.cs ^
     ConfigurationManager.cs ^
