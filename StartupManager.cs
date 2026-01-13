@@ -11,6 +11,13 @@ namespace ClipManager
         private const string RegistryKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string ApplicationName = "ClipManager";
         //private const string ApplicationDescription = "Clipboard Manager - Manages clipboard history and hotkeys";
+        
+        private readonly IMessenger messenger;
+
+        public StartupManager()
+        {
+            messenger = MessengerFactory.GetInstance();
+        }
 
         /// <summary>
         /// Enables the application to start automatically with Windows by creating a registry entry
@@ -24,7 +31,7 @@ namespace ClipManager
                 // Validate the application path
                 if (string.IsNullOrWhiteSpace(applicationPath))
                 {
-                    Console.WriteLine("Error: Application path cannot be null or empty");
+                    messenger.Error("Application path cannot be null or empty");
                     return false;
                 }
 
@@ -33,7 +40,7 @@ namespace ClipManager
                 {
                     if (key == null)
                     {
-                        Console.WriteLine("Error: Unable to open registry key for writing");
+                        messenger.Error("Unable to open registry key for writing");
                         return false;
                     }
 
@@ -48,17 +55,17 @@ namespace ClipManager
             }
             catch (UnauthorizedAccessException ex)
             {
-                Console.WriteLine("Error: Access denied when creating startup registry entry: " + ex.Message);
+                messenger.Error("Access denied when creating startup registry entry", ex);
                 return false;
             }
             catch (System.Security.SecurityException ex)
             {
-                Console.WriteLine("Error: Security exception when creating startup registry entry: " + ex.Message);
+                messenger.Error("Security exception when creating startup registry entry", ex);
                 return false;
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error: Failed to create startup registry entry: " + ex.Message);
+                messenger.Error("Failed to create startup registry entry", ex);
                 return false;
             }
         }
@@ -76,7 +83,7 @@ namespace ClipManager
                 {
                     if (key == null)
                     {
-                        Console.WriteLine("Error: Unable to open registry key for writing");
+                        messenger.Error("Unable to open registry key for writing");
                         return false;
                     }
 
@@ -100,17 +107,17 @@ namespace ClipManager
             }
             catch (UnauthorizedAccessException ex)
             {
-                Console.WriteLine("Error: Access denied when removing startup registry entry: " + ex.Message);
+                messenger.Error("Access denied when removing startup registry entry", ex);
                 return false;
             }
             catch (System.Security.SecurityException ex)
             {
-                Console.WriteLine("Error: Security exception when removing startup registry entry: " + ex.Message);
+                messenger.Error("Security exception when removing startup registry entry", ex);
                 return false;
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error: Failed to remove startup registry entry: " + ex.Message);
+                messenger.Error("Failed to remove startup registry entry", ex);
                 return false;
             }
         }
@@ -139,12 +146,12 @@ namespace ClipManager
             }
             catch (System.Security.SecurityException ex)
             {
-                Console.WriteLine("Error: Security exception when checking startup registry entry: " + ex.Message);
+                messenger.Error("Security exception when checking startup registry entry", ex);
                 return false;
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error: Failed to check startup registry entry: " + ex.Message);
+                messenger.Error("Failed to check startup registry entry", ex);
                 return false;
             }
         }
@@ -161,7 +168,7 @@ namespace ClipManager
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error: Failed to get application path: " + ex.Message);
+                messenger.Error("Failed to get application path", ex);
                 return string.Empty;
             }
         }

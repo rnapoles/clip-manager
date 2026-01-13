@@ -20,6 +20,12 @@ namespace ClipManager
         private static readonly string SharedDataFolder = "data";
         
         private Configuration currentConfig;
+        private readonly IMessenger messenger;
+
+        public ConfigurationManager()
+        {
+            messenger = MessengerFactory.GetInstance();
+        }
 
         /// <summary>
         /// Gets the configuration file path based on MultiUserSupport setting
@@ -75,13 +81,13 @@ namespace ClipManager
                 if (config.MultiUserSupport && loadedFromAppData && !loadedFromData)
                 {
                     // MultiUserSupport is true but config is in AppData - migrate to data/
-                    Console.WriteLine("Migrating config from AppData to data/ folder (MultiUserSupport=true)");
+                    messenger.Info("Migrating config from AppData to data/ folder (MultiUserSupport=true)");
                     MigrateConfigLocation(false, true);
                 }
                 else if (!config.MultiUserSupport && loadedFromData && !loadedFromAppData)
                 {
                     // MultiUserSupport is false but config is in data/ - migrate to AppData
-                    Console.WriteLine("Migrating config from data/ to AppData folder (MultiUserSupport=false)");
+                    messenger.Info("Migrating config from data/ to AppData folder (MultiUserSupport=false)");
                     MigrateConfigLocation(true, false);
                 }
                 
@@ -92,7 +98,7 @@ namespace ClipManager
             {
                 errorMessage = "Access denied when loading configuration file.\n\n" +
                               "Please ensure you have read permissions.\n\nUsing default configuration.";
-                Console.WriteLine("Error loading configuration: " + ex.Message);
+                messenger.Error("Error loading configuration", ex);
                 currentConfig = new Configuration();
                 return currentConfig;
             }
@@ -100,7 +106,7 @@ namespace ClipManager
             {
                 errorMessage = "File system error when loading configuration:\n\n" + ex.Message + 
                               "\n\nUsing default configuration.";
-                Console.WriteLine("Error loading configuration: " + ex.Message);
+                messenger.Error("Error loading configuration", ex);
                 currentConfig = new Configuration();
                 return currentConfig;
             }
@@ -108,7 +114,7 @@ namespace ClipManager
             {
                 errorMessage = "Configuration file is corrupted or invalid:\n\n" + ex.Message + 
                               "\n\nUsing default configuration.";
-                Console.WriteLine("Error loading configuration: " + ex.Message);
+                messenger.Error("Error loading configuration", ex);
                 currentConfig = new Configuration();
                 return currentConfig;
             }
@@ -116,7 +122,7 @@ namespace ClipManager
             {
                 errorMessage = "Unexpected error when loading configuration:\n\n" + ex.Message +
                               "\n\nUsing default configuration.";
-                Console.WriteLine("Error loading configuration: " + ex.Message);
+                messenger.Error("Error loading configuration", ex);
                 currentConfig = new Configuration();
                 return currentConfig;
             }
@@ -142,16 +148,16 @@ namespace ClipManager
                 using (FileStream stream = new FileStream(configPath, FileMode.Open, FileAccess.Read))
                 {
                     Configuration config = (Configuration)serializer.Deserialize(stream);
-                    if (config != null)
+                    /*if (config != null)
                     {
-                        Console.WriteLine("Loaded configuration from: {0}", configPath);
-                    }
+                        messenger.Info(string.Format("Loaded configuration from: {0}", configPath));
+                    }*/
                     return config;
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Could not load from location (MultiUser={0}): {1}", multiUserSupport, ex.Message);
+                messenger.Warn(string.Format("Could not load from location (MultiUser={0}): {1}", multiUserSupport, ex.Message));
                 return null;
             }
         }
@@ -183,11 +189,13 @@ namespace ClipManager
                 if (validationErrors.Count > 0)
                 {
                     errorMessage = "Configuration validation failed:\n\n" + string.Join("\n", validationErrors);
-                    Console.WriteLine("Configuration validation failed:");
+                    /*
+                    messenger.Warn("Configuration validation failed:");
                     foreach (var error in validationErrors)
                     {
-                        Console.WriteLine("  - " + error);
+                        messenger.Warn("  - " + error);
                     }
+                    */
                     return false;
                 }
 
@@ -214,7 +222,7 @@ namespace ClipManager
                     serializer.Serialize(stream, config);
                 }
 
-                Console.WriteLine("Saved configuration to: {0}", configPath);
+                //messenger.Info(string.Format("Saved configuration to: {0}", configPath));
 
                 // Apply startup setting to Windows registry
                 ApplyStartupSetting(config.RunOnStartup);
@@ -224,24 +232,24 @@ namespace ClipManager
 
                 return true;
             }
-            catch (UnauthorizedAccessException ex)
+            catch (UnauthorizedAccessException)
             {
                 errorMessage = "Access denied when saving configuration file.\n\n" +
                               "Please ensure you have write permissions.";
-                Console.WriteLine("Error saving configuration: " + ex.Message);
+                //messenger.Error("Error saving configuration", ex);
                 return false;
             }
             catch (IOException ex)
             {
                 errorMessage = "File system error when saving configuration:\n\n" + ex.Message + 
                               "\n\nPlease check disk space and file permissions.";
-                Console.WriteLine("Error saving configuration: " + ex.Message);
+                //messenger.Error("Error saving configuration", ex);
                 return false;
             }
             catch (Exception ex)
             {
                 errorMessage = "Unexpected error when saving configuration:\n\n" + ex.Message;
-                Console.WriteLine("Error saving configuration: " + ex.Message);
+                //messenger.Error("Error saving configuration", ex);
                 return false;
             }
         }
@@ -494,7 +502,7 @@ namespace ClipManager
                 // Only migrate if source file exists
                 if (!File.Exists(sourcePath))
                 {
-                    Console.WriteLine("No config file to migrate");
+                    messenger.Info("No config file to migrate");
                     return true;
                 }
                 
@@ -511,12 +519,12 @@ namespace ClipManager
                 // Delete the old file
                 File.Delete(sourcePath);
                 
-                Console.WriteLine("Migrated config from {0} to {1}", sourcePath, destPath);
+                messenger.Info(string.Format("Migrated config from {0} to {1}", sourcePath, destPath));
                 return true;
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error migrating config: {0}", ex.Message);
+                messenger.Error(string.Format("Error migrating config: {0}", ex.Message));
                 return false;
             }
         }
@@ -539,11 +547,11 @@ namespace ClipManager
                         bool success = startupManager.EnableStartup(appPath);
                         if (success)
                         {
-                            Console.WriteLine("Startup enabled successfully");
+                            messenger.Info("Startup enabled successfully");
                         }
                         else
                         {
-                            Console.WriteLine("Failed to enable startup");
+                            messenger.Warn("Failed to enable startup");
                         }
                     }
                 }
@@ -552,17 +560,17 @@ namespace ClipManager
                     bool success = startupManager.DisableStartup();
                     if (success)
                     {
-                        Console.WriteLine("Startup disabled successfully");
+                        messenger.Info("Startup disabled successfully");
                     }
                     else
                     {
-                        Console.WriteLine("Failed to disable startup");
+                        messenger.Warn("Failed to disable startup");
                     }
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error applying startup setting: " + ex.Message);
+                messenger.Error("Error applying startup setting", ex);
             }
         }
     }

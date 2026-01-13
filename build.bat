@@ -33,7 +33,12 @@ REM Compile all C# files
     HotkeyInputControl.cs ^
     HotkeyManager.cs ^
     IconManager.cs ^
+    ILogger.cs ^
+    IMessenger.cs ^
+    Logger.cs ^
     MainForm.cs ^
+    MessengerFactory.cs ^
+    MessengerUI.cs ^
     SearchForm.cs ^
     StartupManager.cs ^
     Models\*.cs

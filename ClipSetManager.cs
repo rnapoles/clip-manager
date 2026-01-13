@@ -17,6 +17,13 @@ namespace ClipManager
             "clipsets"
         );
 
+        private readonly IMessenger messenger;
+
+        public ClipSetManager()
+        {
+            messenger = MessengerFactory.GetInstance();
+        }
+
         /// <summary>
         /// Gets the default path for storing clip sets
         /// </summary>
@@ -70,25 +77,25 @@ namespace ClipManager
             catch (ArgumentException ex)
             {
                 // User-friendly error message for invalid arguments
-                Console.WriteLine("Invalid input: " + ex.Message);
+                messenger.Error("Invalid input", ex);
                 return false;
             }
-            catch (UnauthorizedAccessException)
+            catch (UnauthorizedAccessException ex)
             {
                 // User-friendly error message for permission issues
-                Console.WriteLine("Access denied: Unable to save clip set. Please check file permissions.");
+                messenger.Error("Access denied: Unable to save clip set. Please check file permissions.", ex);
                 return false;
             }
             catch (IOException ex)
             {
                 // User-friendly error message for I/O errors
-                Console.WriteLine("File error: Unable to save clip set. " + ex.Message);
+                messenger.Error("File error: Unable to save clip set", ex);
                 return false;
             }
             catch (Exception ex)
             {
                 // Generic error handling
-                Console.WriteLine("Error saving clip set: " + ex.Message);
+                messenger.Error("Error saving clip set", ex);
                 return false;
             }
         }
@@ -111,7 +118,7 @@ namespace ClipManager
                 // Check if file exists
                 if (!File.Exists(filePath))
                 {
-                    Console.WriteLine("File not found: " + filePath);
+                    messenger.Warn("File not found: " + filePath);
                     return null;
                 }
 
@@ -123,7 +130,7 @@ namespace ClipManager
                     
                     if (clipSet == null || clipSet.Clips == null)
                     {
-                        Console.WriteLine("Invalid clip set file: File contains no data");
+                        messenger.Warn("Invalid clip set file: File contains no data");
                         return null;
                     }
 
@@ -133,31 +140,31 @@ namespace ClipManager
             catch (ArgumentException ex)
             {
                 // User-friendly error message for invalid arguments
-                Console.WriteLine("Invalid input: " + ex.Message);
+                messenger.Error("Invalid input", ex);
                 return null;
             }
-            catch (UnauthorizedAccessException)
+            catch (UnauthorizedAccessException ex)
             {
                 // User-friendly error message for permission issues
-                Console.WriteLine("Access denied: Unable to load clip set. Please check file permissions.");
+                messenger.Error("Access denied: Unable to load clip set. Please check file permissions.", ex);
                 return null;
             }
             catch (IOException ex)
             {
                 // User-friendly error message for I/O errors
-                Console.WriteLine("File error: Unable to load clip set. " + ex.Message);
+                messenger.Error("File error: Unable to load clip set", ex);
                 return null;
             }
-            catch (InvalidOperationException)
+            catch (InvalidOperationException ex)
             {
                 // User-friendly error message for corrupted/invalid XML
-                Console.WriteLine("Invalid file format: The clip set file is corrupted or in an invalid format.");
+                messenger.Error("Invalid file format: The clip set file is corrupted or in an invalid format.", ex);
                 return null;
             }
             catch (Exception ex)
             {
                 // Generic error handling
-                Console.WriteLine("Error loading clip set: " + ex.Message);
+                messenger.Error("Error loading clip set", ex);
                 return null;
             }
         }

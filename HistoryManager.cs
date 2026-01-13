@@ -14,6 +14,7 @@ namespace ClipManager
     {
         private readonly ClipSetManager clipSetManager;
         private readonly Configuration config;
+        private readonly IMessenger messenger;
         
         /// <summary>
         /// Initializes a new instance of HistoryManager
@@ -33,6 +34,7 @@ namespace ClipManager
             
             this.clipSetManager = clipSetManager;
             this.config = config;
+            this.messenger = MessengerFactory.GetInstance();
         }
         
         /// <summary>
@@ -99,7 +101,7 @@ namespace ClipManager
                     // Reset the auto-save counter since we just loaded
                     clipHistory.ResetAutoSaveCounter();
                     
-                    Console.WriteLine("Loaded {0} clips from history", loadedClips.Count);
+                    //messenger.Info(string.Format("Loaded {0} clips from history", loadedClips.Count));
                     return true;
                 }
                 
@@ -107,7 +109,7 @@ namespace ClipManager
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Failed to load history: {0}", ex.Message);
+                messenger.Error(string.Format("Failed to load history: {0}", ex.Message));
                 return false;
             }
         }
@@ -155,18 +157,18 @@ namespace ClipManager
                 if (success)
                 {
                     clipHistory.ResetAutoSaveCounter();
-                    Console.WriteLine("Saved {0} clips to history", clips.Count);
+                    //messenger.Info(string.Format("Saved {0} clips to history", clips.Count));
                 }
                 else
                 {
-                    Console.WriteLine("Failed to save history");
+                    messenger.Warn("Failed to save history");
                 }
                 
                 return success;
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error saving history: {0}", ex.Message);
+                messenger.Error(string.Format("Error saving history: {0}", ex.Message));
                 return false;
             }
         }
@@ -199,14 +201,14 @@ namespace ClipManager
                 if (File.Exists(historyPath))
                 {
                     File.Delete(historyPath);
-                    Console.WriteLine("Cleared history file");
+                    messenger.Info("Cleared history file");
                 }
                 
                 return true;
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error clearing history file: {0}", ex.Message);
+                messenger.Error(string.Format("Error clearing history file: {0}", ex.Message));
                 return false;
             }
         }
@@ -256,7 +258,7 @@ namespace ClipManager
                 // Only migrate if source file exists
                 if (!File.Exists(sourcePath))
                 {
-                    Console.WriteLine("No history file to migrate");
+                    messenger.Info("No history file to migrate");
                     return true;
                 }
                 
@@ -273,12 +275,12 @@ namespace ClipManager
                 // Delete the old file
                 File.Delete(sourcePath);
                 
-                Console.WriteLine("Migrated history from {0} to {1}", sourcePath, destPath);
+                messenger.Info(string.Format("Migrated history from {0} to {1}", sourcePath, destPath));
                 return true;
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Error migrating history: {0}", ex.Message);
+                messenger.Error(string.Format("Error migrating history: {0}", ex.Message));
                 return false;
             }
         }
