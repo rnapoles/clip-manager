@@ -130,6 +130,9 @@ namespace ClipManager
                     serializer.Serialize(stream, config);
                 }
 
+                // Apply startup setting to Windows registry
+                ApplyStartupSetting(config.RunOnStartup);
+
                 return true;
             }
             catch (UnauthorizedAccessException ex)
@@ -376,6 +379,51 @@ namespace ClipManager
         public string GetConfigFilePath()
         {
             return ConfigFilePath;
+        }
+
+        /// <summary>
+        /// Applies the startup setting to Windows registry
+        /// </summary>
+        /// <param name="enableStartup">True to enable startup, false to disable</param>
+        private void ApplyStartupSetting(bool enableStartup)
+        {
+            try
+            {
+                var startupManager = new StartupManager();
+                
+                if (enableStartup)
+                {
+                    string appPath = startupManager.GetApplicationPath();
+                    if (!string.IsNullOrEmpty(appPath))
+                    {
+                        bool success = startupManager.EnableStartup(appPath);
+                        if (success)
+                        {
+                            Console.WriteLine("Startup enabled successfully");
+                        }
+                        else
+                        {
+                            Console.WriteLine("Failed to enable startup");
+                        }
+                    }
+                }
+                else
+                {
+                    bool success = startupManager.DisableStartup();
+                    if (success)
+                    {
+                        Console.WriteLine("Startup disabled successfully");
+                    }
+                    else
+                    {
+                        Console.WriteLine("Failed to disable startup");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Error applying startup setting: " + ex.Message);
+            }
         }
     }
 }
