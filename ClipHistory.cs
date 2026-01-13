@@ -542,14 +542,7 @@ namespace ClipManager
         /// <returns>True if at least one clip of the specified type exists, false otherwise</returns>
         public bool HasClipType(ClipContentType contentType)
         {
-            for (int i = 0; i < _clips.Count; i++)
-            {
-                if (_clips[i].ContentType == contentType)
-                {
-                    return true;
-                }
-            }
-            return false;
+            return _clips.Any(clip => clip.ContentType == contentType);
         }
 
         /// <summary>
