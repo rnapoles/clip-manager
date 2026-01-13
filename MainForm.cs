@@ -22,6 +22,7 @@ namespace ClipManager
         private const int SW_SHOW = 5;
         private const uint WS_EX_TOOLWINDOW = 0x00000080;
         private const uint WS_EX_APPWINDOW = 0x00040000;
+        private const uint WS_EX_NOACTIVATE = 0x08000000;
       
         // 2. Import Win32 API Functions
 
@@ -67,6 +68,7 @@ namespace ClipManager
         private HistoryManager historyManager;
         private System.Windows.Forms.Timer menuCloseTimer;
         private SearchForm searchForm;
+        private Control menuOwner; // Hidden control to own context menus
 
         private static readonly string HistoryFilePath = Path.Combine("data", "history.xml");
 
@@ -76,6 +78,13 @@ namespace ClipManager
             this.WindowState = FormWindowState.Minimized;
             this.ShowInTaskbar = false;
             this.Visible = false;
+            
+            // Force handle creation with proper window styles before anything else
+            // This ensures WS_EX_TOOLWINDOW is set from the start
+            if (!this.IsHandleCreated)
+            {
+                this.CreateHandle();
+            }
 
             // Initialize components
             InitializeComponents();
@@ -94,10 +103,41 @@ namespace ClipManager
         }
 
         /// <summary>
+        /// Override CreateParams to set extended window style to prevent taskbar appearance
+        /// </summary>
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                CreateParams cp = base.CreateParams;
+                // Set WS_EX_TOOLWINDOW to hide from taskbar and remove WS_EX_APPWINDOW
+                // Also add WS_EX_NOACTIVATE to prevent activation
+                cp.ExStyle |= (int)(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE);
+                cp.ExStyle &= ~(int)WS_EX_APPWINDOW;
+                return cp;
+            }
+        }
+
+        /// <summary>
+        /// Override SetVisibleCore to prevent the form from ever being shown
+        /// </summary>
+        protected override void SetVisibleCore(bool value)
+        {
+            // Prevent the form from being shown
+            base.SetVisibleCore(false);
+        }
+
+        /// <summary>
         /// Initializes the system tray icon and context menu
         /// </summary>
         private void InitializeComponents()
         {
+            // Create a hidden control to own the context menus
+            // This prevents the MainForm from appearing in the taskbar
+            menuOwner = new Control();
+            menuOwner.Visible = false;
+            this.Controls.Add(menuOwner);
+            
             // Create the tray icon
             trayIcon = new NotifyIcon();
             trayIcon.Text = "ClipManager";
@@ -121,6 +161,35 @@ namespace ClipManager
             menuCloseTimer = new System.Windows.Forms.Timer();
             menuCloseTimer.Interval = 100; // Check every 100ms
             menuCloseTimer.Tick += MenuCloseTimer_Tick;
+            
+            // Ensure the window style is set correctly after handle creation
+            EnsureHiddenFromTaskbar();
+        }
+
+        /// <summary>
+        /// Ensures the window is hidden from taskbar using Win32 API
+        /// </summary>
+        private void EnsureHiddenFromTaskbar()
+        {
+            if (this.IsHandleCreated)
+            {
+                IntPtr hWnd = this.Handle;
+                
+                // Hide the window first
+                ShowWindow(hWnd, SW_HIDE);
+                
+                // Get current extended style
+                int currentStyle = GetWindowLong(hWnd, GWL_EXSTYLE);
+                
+                // Set WS_EX_TOOLWINDOW and remove WS_EX_APPWINDOW
+                int newStyle = (int)((currentStyle | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE) & ~WS_EX_APPWINDOW);
+                
+                // Apply the new style
+                SetWindowLong(hWnd, GWL_EXSTYLE, newStyle);
+                
+                // Show the window again (it will remain hidden due to Visible = false)
+                ShowWindow(hWnd, SW_HIDE);
+            }
         }
 
         /// <summary>
@@ -420,23 +489,6 @@ namespace ClipManager
                 // Right click - show context menu with clips
                 BuildAndShowContextMenu();
             }
-            
-            /*
-            // Equivalent to Application.Handle in Pascal
-            IntPtr hWnd = this.Handle;
-
-            // 3. Converted Logic
-            ShowWindow(hWnd, SW_HIDE);
-
-            int currentStyle = GetWindowLong(hWnd, GWL_EXSTYLE);
-            
-            // Logical: (currentStyle OR WS_EX_TOOLWINDOW) AND (NOT WS_EX_APPWINDOW)
-            int newStyle = (int)((currentStyle | WS_EX_TOOLWINDOW) & ~WS_EX_APPWINDOW);
-            
-            SetWindowLong(hWnd, GWL_EXSTYLE, newStyle);
-
-            ShowWindow(hWnd, SW_SHOW);
-            */
         }
 
         /// <summary>
@@ -534,7 +586,8 @@ namespace ClipManager
 
             // Show the menu at calculated position
             Point menuPosition = CalculatePopupPosition(trayMenu.Size);
-            trayMenu.Show(menuPosition);
+            // Show menu relative to the hidden control to prevent form from appearing in taskbar
+            trayMenu.Show(menuOwner, menuOwner.PointToClient(menuPosition));
         }
 
         /// <summary>
@@ -644,7 +697,8 @@ namespace ClipManager
 
             // Show the menu at calculated position
             Point menuPosition = CalculatePopupPosition(currentClipMenu.Size);
-            currentClipMenu.Show(menuPosition);
+            // Show menu relative to the hidden control to prevent form from appearing in taskbar
+            currentClipMenu.Show(menuOwner, menuOwner.PointToClient(menuPosition));
 
             // Focus the search box if it was added
             if (searchBox != null)
@@ -1714,10 +1768,28 @@ namespace ClipManager
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 
+                // Use ApplicationContext instead of passing form to Application.Run
+                // This prevents the form from being treated as the main application window
                 MainForm mainForm = new MainForm();
-                Application.Run(mainForm);
+                Application.Run(new TrayApplicationContext(mainForm));
                 
             }
+        }
+    }
+    
+    /// <summary>
+    /// Application context for tray-only application
+    /// </summary>
+    public class TrayApplicationContext : ApplicationContext
+    {
+        private MainForm mainForm;
+        
+        public TrayApplicationContext(MainForm form)
+        {
+            this.mainForm = form;
+            
+            // Subscribe to form closing to exit application
+            this.mainForm.FormClosed += (s, e) => this.ExitThread();
         }
     }
 }

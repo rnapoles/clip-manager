@@ -49,6 +49,24 @@ namespace ClipManager
         }
 
         /// <summary>
+        /// Override CreateParams to set extended window style to prevent taskbar appearance
+        /// </summary>
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                const int WS_EX_TOOLWINDOW = 0x00000080;
+                const int WS_EX_APPWINDOW = 0x00040000;
+                
+                CreateParams cp = base.CreateParams;
+                // Set WS_EX_TOOLWINDOW to hide from taskbar and remove WS_EX_APPWINDOW
+                cp.ExStyle |= WS_EX_TOOLWINDOW;
+                cp.ExStyle &= ~WS_EX_APPWINDOW;
+                return cp;
+            }
+        }
+
+        /// <summary>
         /// Initializes the form components
         /// </summary>
         private void InitializeComponents()
@@ -61,6 +79,7 @@ namespace ClipManager
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
             this.MinimizeBox = false;
+            this.ShowInTaskbar = false;
 
             // Create search label
             Label searchLabel = new Label();

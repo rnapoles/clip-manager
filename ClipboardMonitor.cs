@@ -41,7 +41,26 @@ namespace ClipManager
             _suspendCapture = false;
             
             // Create a hidden form to receive messages
+            this.ShowInTaskbar = false;
             this.CreateHandle();
+        }
+
+        /// <summary>
+        /// Override CreateParams to set extended window style to prevent taskbar appearance
+        /// </summary>
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                const int WS_EX_TOOLWINDOW = 0x00000080;
+                const int WS_EX_APPWINDOW = 0x00040000;
+                
+                CreateParams cp = base.CreateParams;
+                // Set WS_EX_TOOLWINDOW to hide from taskbar and remove WS_EX_APPWINDOW
+                cp.ExStyle |= WS_EX_TOOLWINDOW;
+                cp.ExStyle &= ~WS_EX_APPWINDOW;
+                return cp;
+            }
         }
 
         /// <summary>

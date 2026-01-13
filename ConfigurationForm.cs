@@ -129,6 +129,24 @@ namespace ClipManager
         }
 
         /// <summary>
+        /// Override CreateParams to set extended window style to prevent taskbar appearance
+        /// </summary>
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                const int WS_EX_TOOLWINDOW = 0x00000080;
+                const int WS_EX_APPWINDOW = 0x00040000;
+                
+                CreateParams cp = base.CreateParams;
+                // Set WS_EX_TOOLWINDOW to hide from taskbar and remove WS_EX_APPWINDOW
+                cp.ExStyle |= WS_EX_TOOLWINDOW;
+                cp.ExStyle &= ~WS_EX_APPWINDOW;
+                return cp;
+            }
+        }
+
+        /// <summary>
         /// Initializes all form controls
         /// </summary>
         private void InitializeComponents()
@@ -143,6 +161,7 @@ namespace ClipManager
             this.Height = 320;
             this.BackColor = Color.FromArgb(240, 240, 240);
             this.MinimumSize = new Size(500, 280);
+            this.ShowInTaskbar = false;
 
             // Initialize tab control and panels
             InitializeTabControl();
