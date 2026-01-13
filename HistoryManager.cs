@@ -43,12 +43,12 @@ namespace ClipManager
         {
             if (config.MultiUserSupport)
             {
-                // Store in shared application directory (./data)
+                // Store in shared application directory (./data) for multi-user scenarios
                 return Path.Combine("data", "history.xml");
             }
             else
             {
-                // Store in user's AppData folder
+                // Store in user's AppData folder for single-user scenarios
                 string appDataFolder = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                     "ClipManager"
@@ -234,16 +234,6 @@ namespace ClipManager
                 
                 if (fromMultiUser)
                 {
-                    // Moving from user AppData to shared directory
-                    sourcePath = Path.Combine(
-                        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                        "ClipManager",
-                        "history.xml"
-                    );
-                    destPath = Path.Combine("data", "history.xml");
-                }
-                else
-                {
                     // Moving from shared directory to user AppData
                     sourcePath = Path.Combine("data", "history.xml");
                     destPath = Path.Combine(
@@ -251,6 +241,16 @@ namespace ClipManager
                         "ClipManager",
                         "history.xml"
                     );
+                }
+                else
+                {
+                    // Moving from user AppData to shared directory
+                    sourcePath = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                        "ClipManager",
+                        "history.xml"
+                    );
+                    destPath = Path.Combine("data", "history.xml");
                 }
                 
                 // Only migrate if source file exists
@@ -269,6 +269,9 @@ namespace ClipManager
                 
                 // Copy the file to new location
                 File.Copy(sourcePath, destPath, true);
+                
+                // Delete the old file
+                File.Delete(sourcePath);
                 
                 Console.WriteLine("Migrated history from {0} to {1}", sourcePath, destPath);
                 return true;
