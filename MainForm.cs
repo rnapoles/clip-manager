@@ -74,10 +74,13 @@ namespace ClipManager
 
         public MainForm()
         {
-            // Initialize the form as hidden
+            // Initialize the form as completely hidden - no size, no visibility
+            this.FormBorderStyle = FormBorderStyle.None;
             this.WindowState = FormWindowState.Minimized;
             this.ShowInTaskbar = false;
             this.Visible = false;
+            this.Size = new Size(0, 0);
+            this.Opacity = 0;
             
             // Force handle creation with proper window styles before anything else
             // This ensures WS_EX_TOOLWINDOW is set from the start
@@ -154,7 +157,12 @@ namespace ClipManager
             trayMenu.AutoClose = true;
             
             // Add opened/closed event handlers to manage timer
-            trayMenu.Opened += (s, e) => StartMenuCloseMonitoring();
+            trayMenu.Opening += (s, e) => EnsureHiddenFromTaskbar(); // Reapply styles before showing
+            trayMenu.Opened += (s, e) => 
+            {
+                StartMenuCloseMonitoring();
+                HideMenuFromTaskbar(trayMenu);
+            };
             trayMenu.Closed += (s, e) => StopMenuCloseMonitoring();
             
             // Create timer for monitoring menu focus
@@ -189,6 +197,26 @@ namespace ClipManager
                 
                 // Show the window again (it will remain hidden due to Visible = false)
                 ShowWindow(hWnd, SW_HIDE);
+            }
+        }
+
+        /// <summary>
+        /// Hides a ContextMenuStrip's window from the taskbar
+        /// </summary>
+        private void HideMenuFromTaskbar(ContextMenuStrip menu)
+        {
+            if (menu != null && menu.Handle != IntPtr.Zero)
+            {
+                IntPtr hWnd = menu.Handle;
+                
+                // Get current extended style
+                int currentStyle = GetWindowLong(hWnd, GWL_EXSTYLE);
+                
+                // Set WS_EX_TOOLWINDOW and remove WS_EX_APPWINDOW
+                int newStyle = (int)((currentStyle | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE) & ~WS_EX_APPWINDOW);
+                
+                // Apply the new style
+                SetWindowLong(hWnd, GWL_EXSTYLE, newStyle);
             }
         }
 
@@ -618,7 +646,12 @@ namespace ClipManager
             currentClipMenu.AutoClose = true;
             
             // Add opened/closed event handlers to manage timer
-            currentClipMenu.Opened += (s, e) => StartMenuCloseMonitoring();
+            currentClipMenu.Opening += (s, e) => EnsureHiddenFromTaskbar(); // Reapply styles before showing
+            currentClipMenu.Opened += (s, e) => 
+            {
+                StartMenuCloseMonitoring();
+                HideMenuFromTaskbar(currentClipMenu);
+            };
             currentClipMenu.Closed += (s, e) => StopMenuCloseMonitoring();
 
             // Add search field if requested
