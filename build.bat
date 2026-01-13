@@ -27,6 +27,7 @@ REM Compile all C# files
     ClipSetManager.cs ^
     ConfigurationForm.cs ^
     ConfigurationManager.cs ^
+    HiddenContextMenuStrip.cs ^
     HistoryManager.cs ^
     HotkeyInputControl.cs ^
     HotkeyManager.cs ^

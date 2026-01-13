@@ -56,8 +56,8 @@ namespace ClipManager
 
 
         private NotifyIcon trayIcon;
-        private ContextMenuStrip trayMenu;
-        private ContextMenuStrip currentClipMenu;
+        private HiddenContextMenuStrip trayMenu;
+        private HiddenContextMenuStrip currentClipMenu;
         private ClipboardMonitor clipboardMonitor;
         private ClipHistory clipHistory;
         private ConfigurationManager configManager;
@@ -151,18 +151,14 @@ namespace ClipManager
             trayIcon.MouseClick += TrayIcon_MouseClick;
 
             // Create the context menu (will be rebuilt dynamically)
-            trayMenu = new ContextMenuStrip();
+            trayMenu = new HiddenContextMenuStrip();
             
             // Configure menu to close when clicking outside
             trayMenu.AutoClose = true;
             
             // Add opened/closed event handlers to manage timer
             trayMenu.Opening += (s, e) => EnsureHiddenFromTaskbar(); // Reapply styles before showing
-            trayMenu.Opened += (s, e) => 
-            {
-                StartMenuCloseMonitoring();
-                HideMenuFromTaskbar(trayMenu);
-            };
+            trayMenu.Opened += (s, e) => StartMenuCloseMonitoring();
             trayMenu.Closed += (s, e) => StopMenuCloseMonitoring();
             
             // Create timer for monitoring menu focus
@@ -201,25 +197,6 @@ namespace ClipManager
         }
 
         /// <summary>
-        /// Hides a ContextMenuStrip's window from the taskbar
-        /// </summary>
-        private void HideMenuFromTaskbar(ContextMenuStrip menu)
-        {
-            if (menu != null && menu.Handle != IntPtr.Zero)
-            {
-                IntPtr hWnd = menu.Handle;
-                
-                // Get current extended style
-                int currentStyle = GetWindowLong(hWnd, GWL_EXSTYLE);
-                
-                // Set WS_EX_TOOLWINDOW and remove WS_EX_APPWINDOW
-                int newStyle = (int)((currentStyle | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE) & ~WS_EX_APPWINDOW);
-                
-                // Apply the new style
-                SetWindowLong(hWnd, GWL_EXSTYLE, newStyle);
-            }
-        }
-
         /// <summary>
         /// Starts monitoring for menu close conditions
         /// </summary>
@@ -640,18 +617,14 @@ namespace ClipManager
             }
 
             // Create a temporary context menu for clips
-            currentClipMenu = new ContextMenuStrip();
+            currentClipMenu = new HiddenContextMenuStrip();
             
             // Configure menu to close when clicking outside
             currentClipMenu.AutoClose = true;
             
             // Add opened/closed event handlers to manage timer
             currentClipMenu.Opening += (s, e) => EnsureHiddenFromTaskbar(); // Reapply styles before showing
-            currentClipMenu.Opened += (s, e) => 
-            {
-                StartMenuCloseMonitoring();
-                HideMenuFromTaskbar(currentClipMenu);
-            };
+            currentClipMenu.Opened += (s, e) => StartMenuCloseMonitoring();
             currentClipMenu.Closed += (s, e) => StopMenuCloseMonitoring();
 
             // Add search field if requested
