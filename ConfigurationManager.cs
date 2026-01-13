@@ -30,13 +30,13 @@ namespace ClipManager
         {
             if (multiUserSupport)
             {
-                // Store in user's AppData folder
-                return Path.Combine(AppDataFolder, "config.xml");
+                // Store in shared application directory (./data) for multi-user scenarios
+                return Path.Combine(SharedDataFolder, "config.xml");
             }
             else
             {
-                // Store in shared application directory (./data)
-                return Path.Combine(SharedDataFolder, "config.xml");
+                // Store in user's AppData folder for single-user scenarios
+                return Path.Combine(AppDataFolder, "config.xml");
             }
         }
 
@@ -52,11 +52,37 @@ namespace ClipManager
             try
             {
                 // Try loading from both locations (for migration scenarios)
+                // Priority: try data/ first (legacy/shared), then AppData (user-specific)
                 Configuration config = TryLoadFromLocation(true) ?? TryLoadFromLocation(false);
                 
                 if (config == null)
                 {
                     config = new Configuration();
+                    currentConfig = config;
+                    return config;
+                }
+                
+                // Check if config file is in wrong location based on MultiUserSupport setting
+                string expectedPath = GetConfigFilePath(config.MultiUserSupport);
+                string dataPath = GetConfigFilePath(true);
+                string appDataPath = GetConfigFilePath(false);
+                
+                // Determine which location the config was loaded from
+                bool loadedFromData = File.Exists(dataPath);
+                bool loadedFromAppData = File.Exists(appDataPath);
+                
+                // Migrate if config is in wrong location
+                if (config.MultiUserSupport && loadedFromAppData && !loadedFromData)
+                {
+                    // MultiUserSupport is true but config is in AppData - migrate to data/
+                    Console.WriteLine("Migrating config from AppData to data/ folder (MultiUserSupport=true)");
+                    MigrateConfigLocation(false, true);
+                }
+                else if (!config.MultiUserSupport && loadedFromData && !loadedFromAppData)
+                {
+                    // MultiUserSupport is false but config is in data/ - migrate to AppData
+                    Console.WriteLine("Migrating config from data/ to AppData folder (MultiUserSupport=false)");
+                    MigrateConfigLocation(true, false);
                 }
                 
                 currentConfig = config;
@@ -441,7 +467,7 @@ namespace ClipManager
         /// <returns>Full path to configuration file</returns>
         public string GetConfigFilePath()
         {
-            bool multiUserSupport = currentConfig != null ? currentConfig.MultiUserSupport : true;
+            bool multiUserSupport = currentConfig != null ? currentConfig.MultiUserSupport : false;
             return GetConfigFilePath(multiUserSupport);
         }
         
