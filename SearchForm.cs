@@ -13,6 +13,7 @@ namespace ClipManager
         private TextBox searchTextBox;
         private ListBox resultsListBox;
         private Button clearHistoryButton;
+        private Button clearBitmapsButton;
         private Button moveToTopButton;
         private Button moveUpButton;
         private Button moveDownButton;
@@ -82,6 +83,14 @@ namespace ClipManager
             clearHistoryButton.Click += ClearHistoryButton_Click;
             this.Controls.Add(clearHistoryButton);
 
+            // Create clear bitmaps button
+            clearBitmapsButton = new Button();
+            clearBitmapsButton.Text = "Clear Bitmaps";
+            clearBitmapsButton.Location = new Point(480, 40);
+            clearBitmapsButton.Width = 140;
+            clearBitmapsButton.Click += ClearBitmapsButton_Click;
+            this.Controls.Add(clearBitmapsButton);
+
             // Create results label
             Label resultsLabel = new Label();
             resultsLabel.Text = "Results:";
@@ -102,7 +111,7 @@ namespace ClipManager
 
             // Create button panel for reordering and editing
             int buttonX = 480;
-            int buttonY = 70;
+            int buttonY = 80;
             int buttonWidth = 140;
             int buttonHeight = 30;
             int buttonSpacing = 10;
@@ -197,6 +206,7 @@ namespace ClipManager
             var clips = clipHistory.GetClips();
             PopulateResults(clips);
             UpdateCaption();
+            UpdateClearBitmapsButton();
         }
 
         /// <summary>
@@ -207,6 +217,7 @@ namespace ClipManager
             string searchText = searchTextBox.Text;
             var filteredClips = clipHistory.SearchClips(searchText);
             PopulateResults(filteredClips);
+            UpdateClearBitmapsButton();
         }
 
         /// <summary>
@@ -343,6 +354,73 @@ namespace ClipManager
             {
                 clipHistory.Clear();
                 LoadAllClips();
+            }
+        }
+
+        /// <summary>
+        /// Handles the Clear Bitmaps button click
+        /// </summary>
+        private void ClearBitmapsButton_Click(object sender, EventArgs e)
+        {
+            var clips = clipHistory.GetClips();
+            int bitmapCount = 0;
+            
+            foreach (var clip in clips)
+            {
+                if (clip.ContentType == ClipContentType.Bitmap)
+                {
+                    bitmapCount++;
+                }
+            }
+
+            if (bitmapCount == 0)
+            {
+                MessageBox.Show(
+                    "No bitmap entries found in clipboard history.",
+                    "Clear Bitmaps",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information
+                );
+                return;
+            }
+
+            DialogResult result = MessageBox.Show(
+                "Are you sure you want to remove all " + bitmapCount + " bitmap entries from clipboard history?",
+                "Clear Bitmaps",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question
+            );
+
+            if (result == DialogResult.Yes)
+            {
+                System.Collections.Generic.List<ClipItem> bitmapsToRemove = 
+                    new System.Collections.Generic.List<ClipItem>();
+                
+                foreach (var clip in clips)
+                {
+                    if (clip.ContentType == ClipContentType.Bitmap)
+                    {
+                        bitmapsToRemove.Add(clip);
+                    }
+                }
+
+                int removedCount = 0;
+                foreach (var clip in bitmapsToRemove)
+                {
+                    if (clipHistory.RemoveClip(clip))
+                    {
+                        removedCount++;
+                    }
+                }
+
+                RefreshList();
+
+                MessageBox.Show(
+                    "Removed " + removedCount + " bitmap entries.",
+                    "Clear Bitmaps Complete",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information
+                );
             }
         }
 
@@ -644,6 +722,27 @@ namespace ClipManager
                 var filteredClips = clipHistory.SearchClips(searchText);
                 PopulateResults(filteredClips);
             }
+            UpdateClearBitmapsButton();
+        }
+
+        /// <summary>
+        /// Updates the Clear Bitmaps button enabled state based on whether bitmaps exist
+        /// </summary>
+        private void UpdateClearBitmapsButton()
+        {
+            var clips = clipHistory.GetClips();
+            bool hasBitmaps = false;
+
+            foreach (var clip in clips)
+            {
+                if (clip.ContentType == ClipContentType.Image)
+                {
+                    hasBitmaps = true;
+                    break;
+                }
+            }
+
+            clearBitmapsButton.Enabled = hasBitmaps;
         }
 
         /// <summary>
