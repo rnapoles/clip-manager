@@ -523,6 +523,7 @@ namespace ClipManager
 
             ToolStripMenuItem clearBitmapsItem = new ToolStripMenuItem("Clear All Bitmaps");
             clearBitmapsItem.Click += ClearBitmapsItem_Click;
+            clearBitmapsItem.Enabled = clipHistory.HasClipType(ClipContentType.Bitmap);
             trayMenu.Items.Add(clearBitmapsItem);
 
             trayMenu.Items.Add(new ToolStripSeparator());

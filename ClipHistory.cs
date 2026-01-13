@@ -536,6 +536,23 @@ namespace ClipManager
         }
 
         /// <summary>
+        /// Checks if the history contains any clips of a specific content type
+        /// </summary>
+        /// <param name="contentType">The content type to check for</param>
+        /// <returns>True if at least one clip of the specified type exists, false otherwise</returns>
+        public bool HasClipType(ClipContentType contentType)
+        {
+            for (int i = 0; i < _clips.Count; i++)
+            {
+                if (_clips[i].ContentType == contentType)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
         /// Removes all clips of a specific content type from the history
         /// </summary>
         /// <param name="contentType">The content type to remove</param>
