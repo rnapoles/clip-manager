@@ -23,6 +23,7 @@ namespace ClipManager
         private const uint WS_EX_TOOLWINDOW = 0x00000080;
         private const uint WS_EX_APPWINDOW = 0x00040000;
         private const uint WS_EX_NOACTIVATE = 0x08000000;
+        private const uint WM_PASTE = 0x0302;
       
         // 2. Import Win32 API Functions
 
@@ -53,6 +54,9 @@ namespace ClipManager
 
         [DllImport("user32.dll")]
         private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
+
+        [DllImport("user32.dll", CharSet = CharSet.Auto)]
+        private static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
 
 
         private NotifyIcon trayIcon;
@@ -660,7 +664,7 @@ namespace ClipManager
                 currentItem.Font = new Font(currentItem.Font, FontStyle.Bold); // Make it bold
                 
                 ClipItem capturedClip = currentClipboard;
-                currentItem.Click += (s, e) => OnClipSelected(capturedClip);
+                currentItem.Click += (s, e) => OnClipSelectedWithPaste(capturedClip);
                 
                 currentClipMenu.Items.Add(currentItem);
                 currentClipMenu.Items.Add(new ToolStripSeparator());
@@ -689,7 +693,7 @@ namespace ClipManager
                     
                     // Capture the clip in a closure for the click handler
                     ClipItem capturedClip = clip;
-                    clipItem.Click += (s, e) => OnClipSelectedAndMoveToTop(capturedClip);
+                    clipItem.Click += (s, e) => OnClipSelectedAndMoveToTopWithPaste(capturedClip);
                     
                     currentClipMenu.Items.Add(clipItem);
                 }
@@ -736,6 +740,8 @@ namespace ClipManager
                         capturedSearchBox.ForeColor = Color.Black;
                     }
                 }));
+            } else {
+              ForceControlFocus(currentClipMenu);
             }
         }
 
@@ -1125,6 +1131,66 @@ namespace ClipManager
         }
 
         /// <summary>
+        /// Handles clip selection with paste operation (sends WM_PASTE to target window)
+        /// </summary>
+        private void OnClipSelectedWithPaste(ClipItem clip)
+        {
+            if (clip != null)
+            {
+                bool success = clipboardWriter.WriteToClipboard(clip);
+                
+                if (success && hotkeyManager.TargetWindowHandle != IntPtr.Zero)
+                {
+                    // Send WM_PASTE message to the target window
+                    SendMessage(hotkeyManager.TargetWindowHandle, WM_PASTE, IntPtr.Zero, IntPtr.Zero);
+                    hotkeyManager.ResetTargetWindowHandle(); // Reset after use
+                }
+                else if (!success)
+                {
+                    MessageBox.Show(
+                        "Failed to write clip to clipboard. The clipboard may be locked by another application.",
+                        "ClipManager",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning
+                    );
+                }
+            }
+        }
+
+        /// <summary>
+        /// Handles clip selection from the menu, moves it to the top of history, and sends paste
+        /// </summary>
+        private void OnClipSelectedAndMoveToTopWithPaste(ClipItem clip)
+        {
+            if (clip != null)
+            {
+                bool success = clipboardWriter.WriteToClipboard(clip);
+                
+                if (success)
+                {
+                    // Move the clip to the top of history by removing and re-adding it
+                    clipHistory.MoveToTop(clip);
+                    
+                    // Send WM_PASTE message to the target window if available
+                    if (hotkeyManager.TargetWindowHandle != IntPtr.Zero)
+                    {
+                        SendMessage(hotkeyManager.TargetWindowHandle, WM_PASTE, IntPtr.Zero, IntPtr.Zero);
+                        hotkeyManager.ResetTargetWindowHandle(); // Reset after use
+                    }
+                }
+                else
+                {
+                    MessageBox.Show(
+                        "Failed to write clip to clipboard. The clipboard may be locked by another application.",
+                        "ClipManager",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning
+                    );
+                }
+            }
+        }
+
+        /// <summary>
         /// Shows the search dialog or adds search to popup based on configuration
         /// </summary>
         private void ShowSearchDialog(bool ShowClipList)
@@ -1169,44 +1235,6 @@ namespace ClipManager
         }
 
         /// <summary>
-        /// Performs online search using current clipboard content or most recent clip
-        /// </summary>
-        private void PerformOnlineSearch()
-        {
-            string searchText = GetSearchText();
-
-            if (string.IsNullOrWhiteSpace(searchText))
-            {
-                MessageBox.Show(
-                    "No text available for search. Please copy some text to the clipboard first.",
-                    "ClipManager",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information
-                );
-                return;
-            }
-
-            // Construct Google search URL
-            string encodedSearchText = Uri.EscapeDataString(searchText);
-            string searchUrl = string.Format("https://www.google.com/search?q={0}", encodedSearchText);
-
-            try
-            {
-                // Launch browser with search URL
-                System.Diagnostics.Process.Start(searchUrl);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(
-                    string.Format("Failed to launch browser: {0}", ex.Message),
-                    "ClipManager",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error
-                );
-            }
-        }
-
-        /// <summary>
         /// Performs primary paste operation
         /// </summary>
         private void PerformPrimaryPaste()
@@ -1221,7 +1249,8 @@ namespace ClipManager
         private void PerformSecondaryPaste()
         {
             // Secondary paste shows the clip list at cursor position
-            ShowClipList();
+            // ShowClipList();
+            ShowClipListWithSearch(true);
         }
 
         /// <summary>
@@ -1229,8 +1258,162 @@ namespace ClipManager
         /// </summary>
         private void PerformNavigate()
         {
-            // Navigate shows the clip list for navigation
+            // Try to get current clipboard content
+            ClipItem currentClip = null;
+            try
+            {
+                currentClip = clipboardMonitor.GetClipboardContent();
+            }
+            catch
+            {
+                // Clipboard access failed, fall through to showing clip list
+            }
+
+            // Check if current clip is text
+            if (currentClip != null && 
+                currentClip.ContentType == ClipContentType.Text && 
+                !string.IsNullOrWhiteSpace(currentClip.TextContent))
+            {
+                string text = currentClip.TextContent.Trim();
+                
+                // Check if it's a valid URL
+                Uri uriResult;
+                if (Uri.TryCreate(text, UriKind.Absolute, out uriResult) &&
+                    (uriResult.Scheme == Uri.UriSchemeHttp || uriResult.Scheme == Uri.UriSchemeHttps))
+                {
+                    try
+                    {
+                        // Navigate to the URL
+                        System.Diagnostics.Process.Start(text);
+                        return; // Exit after successful navigation
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(
+                            string.Format("Failed to navigate to URL: {0}", ex.Message),
+                            "ClipManager",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Error
+                        );
+                    }
+                }
+                
+                // Check if it's an existing file path
+                if (File.Exists(text))
+                {
+                    try
+                    {
+                        // Open the file with default application
+                        System.Diagnostics.Process.Start(text);
+                        return; // Exit after successful open
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(
+                            string.Format("Failed to open file: {0}", ex.Message),
+                            "ClipManager",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Error
+                        );
+                    }
+                }
+                
+                // Check if it's an existing directory path
+                if (Directory.Exists(text))
+                {
+                    try
+                    {
+                        // Open the directory in Explorer
+                        System.Diagnostics.Process.Start("explorer.exe", text);
+                        return; // Exit after successful open
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(
+                            string.Format("Failed to open directory: {0}", ex.Message),
+                            "ClipManager",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Error
+                        );
+                    }
+                }
+                
+                // Check if it's an executable in PATH
+                string executablePath = FindExecutableInPath(text);
+                if (executablePath != null)
+                {
+                    try
+                    {
+                        // Execute the program
+                        System.Diagnostics.Process.Start(executablePath);
+                        return; // Exit after successful execution
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(
+                            string.Format("Failed to execute: {0}", ex.Message),
+                            "ClipManager",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Error
+                        );
+                    }
+                }
+            }
+
+            // If not a valid URL, file, or executable, show the clip list
             ShowClipList();
+        }
+
+        /// <summary>
+        /// Searches for an executable in the system PATH
+        /// </summary>
+        /// <param name="fileName">The executable name to search for</param>
+        /// <returns>Full path to the executable if found, null otherwise</returns>
+        private string FindExecutableInPath(string fileName)
+        {
+            // If already has an extension, search as-is
+            // Otherwise, try common executable extensions
+            string[] extensions = Path.HasExtension(fileName) 
+                ? new[] { "" } 
+                : new[] { ".exe", ".bat", ".cmd", ".com" };
+
+            // Get PATH environment variable
+            string pathEnv = Environment.GetEnvironmentVariable("PATH");
+            if (string.IsNullOrEmpty(pathEnv))
+            {
+                return null;
+            }
+
+            // Split PATH into directories
+            string[] pathDirs = pathEnv.Split(';');
+
+            // Search each directory in PATH
+            foreach (string dir in pathDirs)
+            {
+                if (string.IsNullOrWhiteSpace(dir))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    foreach (string ext in extensions)
+                    {
+                        string fullPath = Path.Combine(dir.Trim(), fileName + ext);
+                        if (File.Exists(fullPath))
+                        {
+                            return fullPath;
+                        }
+                    }
+                }
+                catch
+                {
+                    // Skip invalid paths
+                    continue;
+                }
+            }
+
+            return null;
         }
 
         /// <summary>
@@ -1286,6 +1469,44 @@ namespace ClipManager
             {
                 MessageBox.Show(
                     string.Format("Failed to perform Google search: {0}", ex.Message),
+                    "ClipManager",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
+        }
+
+        /// <summary>
+        /// Performs online search using current clipboard content or most recent clip
+        /// </summary>
+        private void PerformOnlineSearch()
+        {
+            string searchText = GetSearchText();
+
+            if (string.IsNullOrWhiteSpace(searchText))
+            {
+                MessageBox.Show(
+                    "No text available for search. Please copy some text to the clipboard first.",
+                    "ClipManager",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information
+                );
+                return;
+            }
+
+            // Construct Google search URL
+            string encodedSearchText = Uri.EscapeDataString(searchText);
+            string searchUrl = string.Format("https://www.google.com/search?q={0}", encodedSearchText);
+
+            try
+            {
+                // Launch browser with search URL
+                System.Diagnostics.Process.Start(searchUrl);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    string.Format("Failed to launch browser: {0}", ex.Message),
                     "ClipManager",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error

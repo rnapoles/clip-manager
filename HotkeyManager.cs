@@ -21,10 +21,55 @@ namespace ClipManager
         [DllImport("user32.dll", SetLastError = true)]
         private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetFocus();
+
+        [DllImport("user32.dll")]
+        private static extern uint GetWindowThreadProcessId(IntPtr hWnd, IntPtr ProcessId);
+
+        [DllImport("kernel32.dll")]
+        private static extern uint GetCurrentThreadId();
+
+        [DllImport("user32.dll")]
+        private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
+
+        [DllImport("user32.dll", CharSet = CharSet.Auto)]
+        private static extern IntPtr GetGUIThreadInfo(uint idThread, ref GUITHREADINFO lpgui);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct GUITHREADINFO
+        {
+            public int cbSize;
+            public int flags;
+            public IntPtr hwndActive;
+            public IntPtr hwndFocus;
+            public IntPtr hwndCapture;
+            public IntPtr hwndMenuOwner;
+            public IntPtr hwndMoveSize;
+            public IntPtr hwndCaret;
+            public System.Drawing.Rectangle rcCaret;
+        }
+
         // Hotkey tracking
         private Dictionary<int, Action> hotkeyCallbacks;
         private int nextHotkeyId;
         private bool disposed;
+
+        /// <summary>
+        /// Gets the window handle that was active when the last hotkey was pressed
+        /// </summary>
+        public IntPtr TargetWindowHandle { get; private set; }
+
+        /// <summary>
+        /// Resets the target window handle after it has been used
+        /// </summary>
+        public void ResetTargetWindowHandle()
+        {
+            TargetWindowHandle = IntPtr.Zero;
+        }
 
         public HotkeyManager()
         {
@@ -107,6 +152,42 @@ namespace ClipManager
         }
 
         /// <summary>
+        /// Gets the focused control handle from the foreground window
+        /// </summary>
+        private IntPtr GetFocusedControlHandle()
+        {
+            IntPtr foregroundWindow = GetForegroundWindow();
+            if (foregroundWindow == IntPtr.Zero)
+            {
+                return IntPtr.Zero;
+            }
+
+            // Get the thread ID of the foreground window
+            uint foregroundThreadId = GetWindowThreadProcessId(foregroundWindow, IntPtr.Zero);
+            uint currentThreadId = GetCurrentThreadId();
+
+            // Try to get the focused control using GUI thread info
+            GUITHREADINFO guiInfo = new GUITHREADINFO();
+            guiInfo.cbSize = Marshal.SizeOf(guiInfo);
+            
+            if (GetGUIThreadInfo(foregroundThreadId, ref guiInfo) != IntPtr.Zero)
+            {
+                // Return the focused window if available, otherwise return the active window
+                if (guiInfo.hwndFocus != IntPtr.Zero)
+                {
+                    return guiInfo.hwndFocus;
+                }
+                else if (guiInfo.hwndActive != IntPtr.Zero)
+                {
+                    return guiInfo.hwndActive;
+                }
+            }
+
+            // Fallback to foreground window
+            return foregroundWindow;
+        }
+
+        /// <summary>
         /// Processes Windows messages, specifically WM_HOTKEY
         /// </summary>
         protected override void WndProc(ref Message m)
@@ -117,6 +198,9 @@ namespace ClipManager
                 
                 if (hotkeyCallbacks.ContainsKey(hotkeyId))
                 {
+                    // Capture the focused control handle before invoking callback
+                    TargetWindowHandle = GetFocusedControlHandle();
+                    
                     // Invoke the callback on the UI thread
                     Action callback = hotkeyCallbacks[hotkeyId];
                     if (callback != null)
