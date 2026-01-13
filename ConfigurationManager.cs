@@ -545,11 +545,7 @@ namespace ClipManager
                     if (!string.IsNullOrEmpty(appPath))
                     {
                         bool success = startupManager.EnableStartup(appPath);
-                        if (success)
-                        {
-                            messenger.Info("Startup enabled successfully");
-                        }
-                        else
+                        if (!success)
                         {
                             messenger.Warn("Failed to enable startup");
                         }
@@ -558,11 +554,7 @@ namespace ClipManager
                 else
                 {
                     bool success = startupManager.DisableStartup();
-                    if (success)
-                    {
-                        messenger.Info("Startup disabled successfully");
-                    }
-                    else
+                    if (!success)
                     {
                         messenger.Warn("Failed to disable startup");
                     }
