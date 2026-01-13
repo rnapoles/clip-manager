@@ -169,7 +169,25 @@ namespace ClipManager
 
             // Set focus to search box
             this.ActiveControl = searchTextBox;
+            
+            clipHistory.AutoSaveRequested += ClipHistory_AutoSaveRequested;
         }
+
+        private void ClipHistory_AutoSaveRequested(object sender, EventArgs e)
+        {
+            this.UpdateCaption();
+        }
+        
+        private void UpdateCaption()
+        {
+            this.Text = "ClipManager - Search";
+            int count = clipHistory.GetClips().Count;
+
+            if(count > 0){
+                this.Text = String.Format("ClipManager - Search - {0} Items.", count);
+            }
+        }
+        
 
         /// <summary>
         /// Loads all clips into the results list
@@ -178,6 +196,7 @@ namespace ClipManager
         {
             var clips = clipHistory.GetClips();
             PopulateResults(clips);
+            UpdateCaption();
         }
 
         /// <summary>
@@ -304,6 +323,8 @@ namespace ClipManager
             {
                 removeButton.Text = "Remove";
             }
+            
+            UpdateCaption();
         }
 
         /// <summary>
