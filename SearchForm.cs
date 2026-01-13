@@ -180,11 +180,20 @@ namespace ClipManager
             this.ActiveControl = searchTextBox;
             
             clipHistory.AutoSaveRequested += ClipHistory_AutoSaveRequested;
+            clipHistory.Changed += ClipHistory_Changed;
+            
+            UpdateClearBitmapsButton();
         }
 
         private void ClipHistory_AutoSaveRequested(object sender, EventArgs e)
         {
-            this.UpdateCaption();
+            // Auto-save is handled elsewhere, no action needed here
+        }
+
+        private void ClipHistory_Changed(object sender, EventArgs e)
+        {
+            UpdateCaption();
+            UpdateClearBitmapsButton();
         }
         
         private void UpdateCaption()
@@ -196,7 +205,6 @@ namespace ClipManager
                 this.Text = String.Format("ClipManager - Search - {0} Items.", count);
             }
         }
-        
 
         /// <summary>
         /// Loads all clips into the results list
@@ -205,8 +213,6 @@ namespace ClipManager
         {
             var clips = clipHistory.GetClips();
             PopulateResults(clips);
-            UpdateCaption();
-            UpdateClearBitmapsButton();
         }
 
         /// <summary>
@@ -217,7 +223,6 @@ namespace ClipManager
             string searchText = searchTextBox.Text;
             var filteredClips = clipHistory.SearchClips(searchText);
             PopulateResults(filteredClips);
-            UpdateClearBitmapsButton();
         }
 
         /// <summary>
@@ -334,8 +339,6 @@ namespace ClipManager
             {
                 removeButton.Text = "Remove";
             }
-            
-            UpdateCaption();
         }
 
         /// <summary>
@@ -722,7 +725,6 @@ namespace ClipManager
                 var filteredClips = clipHistory.SearchClips(searchText);
                 PopulateResults(filteredClips);
             }
-            UpdateClearBitmapsButton();
         }
 
         /// <summary>
@@ -735,7 +737,7 @@ namespace ClipManager
 
             foreach (var clip in clips)
             {
-                if (clip.ContentType == ClipContentType.Image)
+                if (clip.ContentType == ClipContentType.Bitmap)
                 {
                     hasBitmaps = true;
                     break;

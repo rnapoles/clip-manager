@@ -21,6 +21,11 @@ namespace ClipManager
         public event EventHandler AutoSaveRequested;
 
         /// <summary>
+        /// Event raised when the history is modified (add, remove, move, update, clear)
+        /// </summary>
+        public event EventHandler Changed;
+
+        /// <summary>
         /// Initializes a new instance of ClipHistory with the specified maximum clip count
         /// </summary>
         /// <param name="maxClipCount">Maximum number of clips to retain</param>
@@ -66,6 +71,7 @@ namespace ClipManager
                         OnAutoSaveRequested();
                     }
                     
+                    OnChanged();
                     return;
                 }
             }
@@ -86,6 +92,8 @@ namespace ClipManager
                 _changesSinceLastSave = 0;
                 OnAutoSaveRequested();
             }
+            
+            OnChanged();
         }
 
         /// <summary>
@@ -188,6 +196,7 @@ namespace ClipManager
         public void Clear()
         {
             _clips.Clear();
+            OnChanged();
         }
 
         /// <summary>
@@ -300,6 +309,8 @@ namespace ClipManager
                     _changesSinceLastSave = 0;
                     OnAutoSaveRequested();
                 }
+                
+                OnChanged();
             }
         }
 
@@ -339,6 +350,8 @@ namespace ClipManager
                     _changesSinceLastSave = 0;
                     OnAutoSaveRequested();
                 }
+                
+                OnChanged();
             }
         }
 
@@ -380,6 +393,7 @@ namespace ClipManager
                     OnAutoSaveRequested();
                 }
                 
+                OnChanged();
                 return true;
             }
 
@@ -424,6 +438,7 @@ namespace ClipManager
                     OnAutoSaveRequested();
                 }
                 
+                OnChanged();
                 return true;
             }
 
@@ -438,6 +453,17 @@ namespace ClipManager
             if (AutoSaveRequested != null)
             {
                 AutoSaveRequested(this, EventArgs.Empty);
+            }
+        }
+
+        /// <summary>
+        /// Raises the Changed event
+        /// </summary>
+        protected virtual void OnChanged()
+        {
+            if (Changed != null)
+            {
+                Changed(this, EventArgs.Empty);
             }
         }
 
@@ -477,6 +503,7 @@ namespace ClipManager
                     OnAutoSaveRequested();
                 }
                 
+                OnChanged();
                 return true;
             }
 
@@ -536,6 +563,8 @@ namespace ClipManager
                     _changesSinceLastSave = 0;
                     OnAutoSaveRequested();
                 }
+                
+                OnChanged();
             }
             
             return removedCount;
@@ -578,6 +607,7 @@ namespace ClipManager
                     OnAutoSaveRequested();
                 }
                 
+                OnChanged();
                 return true;
             }
 
