@@ -129,6 +129,19 @@ namespace ClipManager
         }
 
         /// <summary>
+        /// Handles key down events for the form (ESC to close)
+        /// </summary>
+        private void ConfigurationForm_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Escape)
+            {
+                // Simulate Cancel button click
+                BtnCancel_Click(sender, e);
+                e.Handled = true;
+            }
+        }
+
+        /// <summary>
         /// Override CreateParams to set extended window style to prevent taskbar appearance
         /// </summary>
         protected override CreateParams CreateParams
@@ -178,6 +191,10 @@ namespace ClipManager
             // Show General tab by default
             tabListBox.SelectedIndex = 0;
             SwitchTab("General");
+
+            // Enable key preview to capture ESC key
+            this.KeyPreview = true;
+            this.KeyDown += ConfigurationForm_KeyDown;
 
             this.Height = 600;
         }

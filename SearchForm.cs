@@ -208,10 +208,26 @@ namespace ClipManager
             // Set focus to search box
             this.ActiveControl = searchTextBox;
             
+            // Enable key preview to capture ESC key
+            this.KeyPreview = true;
+            this.KeyDown += SearchForm_KeyDown;
+            
             clipHistory.AutoSaveRequested += ClipHistory_AutoSaveRequested;
             clipHistory.Changed += ClipHistory_Changed;
             
             UpdateClearBitmapsButton();
+        }
+
+        /// <summary>
+        /// Handles key down events for the form (ESC to close)
+        /// </summary>
+        private void SearchForm_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Escape)
+            {
+                this.Close();
+                e.Handled = true;
+            }
         }
 
         private void ClipHistory_AutoSaveRequested(object sender, EventArgs e)
