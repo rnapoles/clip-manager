@@ -14,6 +14,17 @@ namespace ClipManager
     /// </summary>
     public class MainForm : Form
     {
+      
+        // 1. Define Win32 Constants
+        private const int SW_RESTORE = 9;
+        private const int GWL_EXSTYLE = -20;
+        private const int SW_HIDE = 0;
+        private const int SW_SHOW = 5;
+        private const uint WS_EX_TOOLWINDOW = 0x00000080;
+        private const uint WS_EX_APPWINDOW = 0x00040000;
+      
+        // 2. Import Win32 API Functions
+
         // Win32 API imports for forcing focus
         [DllImport("user32.dll")]
         private static extern bool SetForegroundWindow(IntPtr hWnd);
@@ -35,7 +46,13 @@ namespace ClipManager
 
         [DllImport("User32.DLL")]
         private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
-        private const int SW_RESTORE = 9;
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
+
+        [DllImport("user32.dll")]
+        private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
+
 
         private NotifyIcon trayIcon;
         private ContextMenuStrip trayMenu;
@@ -403,6 +420,23 @@ namespace ClipManager
                 // Right click - show context menu with clips
                 BuildAndShowContextMenu();
             }
+            
+            /*
+            // Equivalent to Application.Handle in Pascal
+            IntPtr hWnd = this.Handle;
+
+            // 3. Converted Logic
+            ShowWindow(hWnd, SW_HIDE);
+
+            int currentStyle = GetWindowLong(hWnd, GWL_EXSTYLE);
+            
+            // Logical: (currentStyle OR WS_EX_TOOLWINDOW) AND (NOT WS_EX_APPWINDOW)
+            int newStyle = (int)((currentStyle | WS_EX_TOOLWINDOW) & ~WS_EX_APPWINDOW);
+            
+            SetWindowLong(hWnd, GWL_EXSTYLE, newStyle);
+
+            ShowWindow(hWnd, SW_SHOW);
+            */
         }
 
         /// <summary>
