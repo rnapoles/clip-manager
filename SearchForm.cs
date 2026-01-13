@@ -20,6 +20,7 @@ namespace ClipManager
         private Button moveToBottomButton;
         private Button editButton;
         private Button removeButton;
+        private Label itemCountLabel;
         private ClipHistory clipHistory;
         private ClipboardWriter clipboardWriter;
 
@@ -102,12 +103,21 @@ namespace ClipManager
             resultsListBox = new ListBox();
             resultsListBox.Location = new Point(10, 70);
             resultsListBox.Width = 460;
-            resultsListBox.Height = 320;
+            resultsListBox.Height = 290;
             resultsListBox.SelectionMode = SelectionMode.MultiExtended; // Enable multi-selection
             resultsListBox.DoubleClick += ResultsListBox_DoubleClick;
             resultsListBox.KeyDown += ResultsListBox_KeyDown;
             resultsListBox.SelectedIndexChanged += ResultsListBox_SelectedIndexChanged;
             this.Controls.Add(resultsListBox);
+
+            // Create item count label
+            itemCountLabel = new Label();
+            itemCountLabel.Location = new Point(10, 370);
+            itemCountLabel.Width = 460;
+            itemCountLabel.Height = 20;
+            itemCountLabel.TextAlign = ContentAlignment.MiddleLeft;
+            itemCountLabel.Text = "0 items";
+            this.Controls.Add(itemCountLabel);
 
             // Create button panel for reordering and editing
             int buttonX = 480;
@@ -236,6 +246,7 @@ namespace ClipManager
             if (clips.Count == 0)
             {
                 resultsListBox.Items.Add("No clips found");
+                itemCountLabel.Text = "0 items";
                 return;
             }
 
@@ -244,6 +255,9 @@ namespace ClipManager
                 string preview = clip.GetPreview(80);
                 resultsListBox.Items.Add(new ClipListItem(clip, preview));
             }
+
+            // Update item count label
+            itemCountLabel.Text = clips.Count + (clips.Count == 1 ? " item" : " items");
         }
 
         /// <summary>
