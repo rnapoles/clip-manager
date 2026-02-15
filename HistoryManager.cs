@@ -46,7 +46,7 @@ namespace ClipManager
             if (config.MultiUserSupport)
             {
                 // Store in shared application directory (./data) for multi-user scenarios
-                return Path.Combine("data", "history.xml");
+                return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data", "history.xml");
             }
             else
             {
@@ -238,7 +238,7 @@ namespace ClipManager
                 if (fromMultiUser)
                 {
                     // Moving from shared directory to user AppData
-                    sourcePath = Path.Combine("data", "history.xml");
+                    sourcePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data", "history.xml");
                     destPath = Path.Combine(
                         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                         "ClipManager",
@@ -253,7 +253,7 @@ namespace ClipManager
                         "ClipManager",
                         "history.xml"
                     );
-                    destPath = Path.Combine("data", "history.xml");
+                    destPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data", "history.xml");
                 }
                 
                 // Only migrate if source file exists

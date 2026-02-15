@@ -74,8 +74,6 @@ namespace ClipManager
         private SearchForm searchForm;
         private Control menuOwner; // Hidden control to own context menus
 
-        private static readonly string HistoryFilePath = Path.Combine("data", "history.xml");
-
         public MainForm()
         {
             // Initialize the form as completely hidden - no size, no visibility

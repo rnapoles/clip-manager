@@ -12,12 +12,6 @@ namespace ClipManager
     /// </summary>
     public class ConfigurationManager
     {
-        private static readonly string AppDataFolder = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "ClipManager"
-        );
-        
-        private static readonly string SharedDataFolder = "data";
         
         private Configuration currentConfig;
         private readonly IMessenger messenger;
@@ -37,10 +31,16 @@ namespace ClipManager
             if (multiUserSupport)
             {
                 // Store in shared application directory (./data) for multi-user scenarios
-                return Path.Combine(SharedDataFolder, "config.xml");
+                return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data", "config.xml");
             }
             else
             {
+
+                string AppDataFolder = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                    "ClipManager"
+                );
+
                 // Store in user's AppData folder for single-user scenarios
                 return Path.Combine(AppDataFolder, "config.xml");
             }
