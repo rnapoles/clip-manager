@@ -623,5 +623,47 @@ namespace ClipManager
 
             return false;
         }
+        /// <summary>
+        /// Checks if the history contains any empty clips
+        /// </summary>
+        /// <returns>True if at least one empty clip exists, false otherwise</returns>
+        public bool HasEmptyClips()
+        {
+            return _clips.Any(clip => clip.IsContentEmpty);
+        }
+
+        /// <summary>
+        /// Removes all empty clips from the history
+        /// </summary>
+        /// <returns>The number of clips removed</returns>
+        public int RemoveEmptyClips()
+        {
+            int removedCount = 0;
+            
+            // Iterate backwards to safely remove items while iterating
+            for (int i = _clips.Count - 1; i >= 0; i--)
+            {
+                if (_clips[i].IsContentEmpty)
+                {
+                    _clips.RemoveAt(i);
+                    removedCount++;
+                }
+            }
+            
+            // Track changes for auto-save if any clips were removed
+            if (removedCount > 0)
+            {
+                _changesSinceLastSave++;
+                if (_changesSinceLastSave >= 10)
+                {
+                    _changesSinceLastSave = 0;
+                    OnAutoSaveRequested();
+                }
+                
+                OnChanged();
+            }
+            
+            return removedCount;
+        }
     }
 }

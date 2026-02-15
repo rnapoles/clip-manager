@@ -136,7 +136,8 @@ namespace ClipManager
             try
             {
                 string historyPath = GetHistoryFilePath();
-                
+                //messenger.Info(string.Format("History: {0}", historyPath));
+
                 // Ensure directory exists
                 string directory = Path.GetDirectoryName(historyPath);
                 if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))

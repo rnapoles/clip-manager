@@ -105,5 +105,40 @@ namespace ClipManager.Models
         {
             return "[Bitmap Image]";
         }
+
+        /// <summary>
+        /// Checks if the clip content is considered empty
+        /// </summary>
+        public bool IsContentEmpty
+        {
+            get
+            {
+                if (ContentType == ClipContentType.Bitmap)
+                {
+                    return BitmapContent == null || BitmapContent.Length == 0;
+                }
+
+                if (ContentType == ClipContentType.FileList)
+                {
+                    return FileListContent == null || FileListContent.Length == 0;
+                }
+
+                if (string.IsNullOrEmpty(TextContent))
+                {
+                    return true;
+                }
+
+                // Check if text is only whitespace or control characters
+                foreach (char c in TextContent)
+                {
+                    if (!char.IsWhiteSpace(c) && !char.IsControl(c))
+                    {
+                        return false;
+                    }
+                }
+
+                return true;
+            }
+        }
     }
 }

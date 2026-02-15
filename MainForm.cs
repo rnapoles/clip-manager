@@ -587,6 +587,16 @@ namespace ClipManager
             clearBitmapsItem.Enabled = clipHistory.HasClipType(ClipContentType.Bitmap);
             trayMenu.Items.Add(clearBitmapsItem);
 
+            ToolStripMenuItem clearFileEntriesItem = new ToolStripMenuItem("Clear All File Entries");
+            clearFileEntriesItem.Click += ClearFileEntriesItem_Click;
+            clearFileEntriesItem.Enabled = clipHistory.HasClipType(ClipContentType.FileList);
+            trayMenu.Items.Add(clearFileEntriesItem);
+
+            ToolStripMenuItem clearEmptyEntriesItem = new ToolStripMenuItem("Clear All Empty Entries");
+            clearEmptyEntriesItem.Click += ClearEmptyEntriesItem_Click;
+            clearEmptyEntriesItem.Enabled = clipHistory.HasEmptyClips();
+            trayMenu.Items.Add(clearEmptyEntriesItem);
+
             trayMenu.Items.Add(new ToolStripSeparator());
 
             ToolStripMenuItem exitItem = new ToolStripMenuItem("Exit");
@@ -1768,6 +1778,60 @@ namespace ClipManager
 
                 MessageBox.Show(
                     string.Format("{0} bitmap(s) removed from clipboard history.", removedCount),
+                    "ClipManager",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information
+                );
+            }
+        }
+
+        /// <summary>
+        /// Handles clear all file entries menu item click
+        /// </summary>
+        private void ClearFileEntriesItem_Click(object sender, EventArgs e)
+        {
+            // Confirm with user before clearing
+            DialogResult result = MessageBox.Show(
+                "Are you sure you want to clear all file list entries from the clipboard history?",
+                "Clear All File Entries",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question
+            );
+
+            if (result == DialogResult.Yes)
+            {
+                // Remove all file list clips from history
+                int removedCount = clipHistory.RemoveClipsByType(ClipContentType.FileList);
+
+                MessageBox.Show(
+                    string.Format("{0} file entry(s) removed from clipboard history.", removedCount),
+                    "ClipManager",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information
+                );
+            }
+        }
+
+        /// <summary>
+        /// Handles clear all empty entries menu item click
+        /// </summary>
+        private void ClearEmptyEntriesItem_Click(object sender, EventArgs e)
+        {
+            // Confirm with user before clearing
+            DialogResult result = MessageBox.Show(
+                "Are you sure you want to clear all empty entries from the clipboard history?",
+                "Clear All Empty Entries",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question
+            );
+
+            if (result == DialogResult.Yes)
+            {
+                // Remove all empty clips from history
+                int removedCount = clipHistory.RemoveEmptyClips();
+
+                MessageBox.Show(
+                    string.Format("{0} empty entry(s) removed from clipboard history.", removedCount),
                     "ClipManager",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information
