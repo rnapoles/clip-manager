@@ -315,10 +315,28 @@ namespace ClipManager
             }
         }
 
+        private void SelectFirstClip()
+        {
+            if(clipHistory.Count > 0){
+
+                bool success = clipboardWriter.WriteToClipboard(clipHistory.GetClip(0));
+
+                if (!success)
+                {
+                    MessageBox.Show(
+                        "Failed to write clip to clipboard. The clipboard may be locked by another application.",
+                        "ClipManager",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning
+                    );
+                }
+            }
+        }
+
         /// <summary>
         /// Writes the currently selected clip to the clipboard
         /// </summary>
-        private void SelectCurrentClip()
+        private void SelectCurrentClip(bool closeWindows = true)
         {
             if (resultsListBox.SelectedItem == null)
             {
@@ -336,7 +354,9 @@ namespace ClipManager
             if (success)
             {
                 // Close the form after successful selection
-                this.Close();
+                if(closeWindows){
+                  this.Close();
+                }
             }
             else
             {
@@ -501,6 +521,8 @@ namespace ClipManager
             {
                 resultsListBox.SelectedIndex = 0;
             }
+
+            this.SelectFirstClip();
         }
 
         /// <summary>
@@ -533,6 +555,7 @@ namespace ClipManager
                 {
                     resultsListBox.SelectedIndex = newIndex;
                 }
+                this.SelectFirstClip();
             }
         }
 
@@ -567,6 +590,7 @@ namespace ClipManager
                 {
                     resultsListBox.SelectedIndex = newIndex;
                 }
+                this.SelectFirstClip();
             }
         }
 
@@ -596,6 +620,7 @@ namespace ClipManager
             {
                 resultsListBox.SelectedIndex = resultsListBox.Items.Count - 1;
             }
+            this.SelectFirstClip();
         }
 
         /// <summary>
@@ -696,7 +721,7 @@ namespace ClipManager
                 
                 if(resultsListBox.Items.Count > 0){
                     resultsListBox.SelectedIndex = 0;
-                    this.SelectCurrentClip();
+                    this.SelectCurrentClip(false);
                 }
                 
                 // Show result if multiple items
@@ -709,6 +734,7 @@ namespace ClipManager
                         MessageBoxIcon.Information
                     );
                 }
+                this.SelectFirstClip();
             }
         }
 
