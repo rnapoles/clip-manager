@@ -228,16 +228,17 @@ namespace ClipManager
         /// <returns>Plain text string</returns>
         private string GetPlainText()
         {
-            // Try to get plain text format first
-            if (Clipboard.ContainsText(TextDataFormat.Text))
-            {
-                return Clipboard.GetText(TextDataFormat.Text);
-            }
 
             // Fall back to Unicode text
             if (Clipboard.ContainsText(TextDataFormat.UnicodeText))
             {
                 return Clipboard.GetText(TextDataFormat.UnicodeText);
+            }
+            
+            // Try to get plain text format first
+            if (Clipboard.ContainsText(TextDataFormat.Text))
+            {
+                return Clipboard.GetText(TextDataFormat.Text);
             }
 
             // If RTF is available, extract plain text

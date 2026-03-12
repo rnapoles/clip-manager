@@ -507,7 +507,9 @@ namespace ClipManager
             trayMenu.Items.Clear();
 
             // Create Clipboard submenu
-            ToolStripMenuItem clipboardSubmenu = new ToolStripMenuItem("Clipboard");
+            ToolStripMenuItem clipboardSubmenu = new ToolStripMenuItem("📋 Clipboard");
+            //clipboardSubmenu.Font = new Font("Segoe UI Emoji", 12, FontStyle.Bold);
+            // toolStripMenuItem1.Text = "Save 💾";
 
             // Try to get current clipboard content
             ClipItem currentClipboard = null;
