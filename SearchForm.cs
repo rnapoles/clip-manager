@@ -694,6 +694,11 @@ namespace ClipManager
                 // Refresh the list
                 RefreshList();
                 
+                if(resultsListBox.Items.Count > 0){
+                    resultsListBox.SelectedIndex = 0;
+                    this.SelectCurrentClip();
+                }
+                
                 // Show result if multiple items
                 if (selectedCount > 1)
                 {

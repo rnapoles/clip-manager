@@ -1687,7 +1687,17 @@ namespace ClipManager
                 // Save the clip set
                 bool success = clipSetManager.SaveClipSet(saveDialog.FileName, clips);
 
-                if (success)
+                if (!success)
+                {
+                    MessageBox.Show(
+                        "Failed to save clip set. Please check the file path and try again.",
+                        "ClipManager",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error
+                    );
+                }
+
+                /*if (success)
                 {
                     MessageBox.Show(
                         "Clip set saved successfully.",
@@ -1704,7 +1714,7 @@ namespace ClipManager
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error
                     );
-                }
+                }*/
             }
         }
 
@@ -1737,12 +1747,12 @@ namespace ClipManager
                         clipHistory.AddClip(clip);
                     }
 
-                    MessageBox.Show(
+                    /*MessageBox.Show(
                         string.Format("Clip set loaded successfully. {0} clips restored.", loadedClips.Count),
                         "ClipManager",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information
-                    );
+                    );*/
                 }
                 else
                 {
@@ -1751,6 +1761,24 @@ namespace ClipManager
                         "ClipManager",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error
+                    );
+                }
+            }
+        }
+
+        private void SelectFirstClip()
+        {
+            if(clipHistory.Count > 0){
+
+                bool success = clipboardWriter.WriteToClipboard(clipHistory.GetClip(0));
+
+                if (!success)
+                {
+                    MessageBox.Show(
+                        "Failed to write clip to clipboard. The clipboard may be locked by another application.",
+                        "ClipManager",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning
                     );
                 }
             }
@@ -1773,13 +1801,14 @@ namespace ClipManager
             {
                 // Remove all bitmap clips from history
                 int removedCount = clipHistory.RemoveClipsByType(ClipContentType.Bitmap);
-
-                MessageBox.Show(
+                this.SelectFirstClip();
+                
+                /*MessageBox.Show(
                     string.Format("{0} bitmap(s) removed from clipboard history.", removedCount),
                     "ClipManager",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information
-                );
+                );*/
             }
         }
 
@@ -1800,13 +1829,14 @@ namespace ClipManager
             {
                 // Remove all file list clips from history
                 int removedCount = clipHistory.RemoveClipsByType(ClipContentType.FileList);
+                this.SelectFirstClip();
 
-                MessageBox.Show(
+                /*MessageBox.Show(
                     string.Format("{0} file entry(s) removed from clipboard history.", removedCount),
                     "ClipManager",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information
-                );
+                );*/
             }
         }
 
@@ -1827,13 +1857,14 @@ namespace ClipManager
             {
                 // Remove all empty clips from history
                 int removedCount = clipHistory.RemoveEmptyClips();
-
-                MessageBox.Show(
+                this.SelectFirstClip();
+                
+                /*MessageBox.Show(
                     string.Format("{0} empty entry(s) removed from clipboard history.", removedCount),
                     "ClipManager",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information
-                );
+                );*/
             }
         }
 
