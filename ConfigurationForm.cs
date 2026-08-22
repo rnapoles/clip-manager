@@ -1373,7 +1373,7 @@ namespace ClipManager
                     picTrayIcon.Image = icon.ToBitmap();
                 }
             }
-            catch (Exception ex)
+            catch/* (Exception ex)*/
             {
                 // If icon loading fails, just leave the preview empty
                 //System.Diagnostics.Debug.WriteLine("Failed to load icon: " + ex.Message);

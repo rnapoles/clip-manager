@@ -5,6 +5,7 @@ using System.IO;
 using System.Reflection;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
+using Microsoft.Win32;
 //using System.Threading;
 using ClipManager.Models;
 using System.Diagnostics;
@@ -48,8 +49,12 @@ namespace ClipManager
             this.Opacity = 0;
             */
 			
-            Application.ApplicationExit += OnApplicationExit;
-		
+            //Application.ApplicationExit += OnApplicationExit;
+		        
+            // Handle standard exit, logoff, and standard taskkill
+            AppDomain.CurrentDomain.ProcessExit += new EventHandler(OnApplicationExit);
+	        SystemEvents.SessionEnding += OnSessionEnding;
+
             // Force handle creation with proper window styles before anything else
             // This ensures WS_EX_TOOLWINDOW is set from the start
             /*if (!this.IsHandleCreated)
@@ -2111,6 +2116,12 @@ namespace ClipManager
             base.Dispose(disposing);
         }
 
+		private void OnSessionEnding(object sender, SessionEndingEventArgs e)
+		{
+		    // The user is logging off or shutting down the system
+		    AutoSaveHistory();
+		}
+
 	    private void OnApplicationExit(object sender, EventArgs e)
 	    {
             // Stop and dispose timer
@@ -2151,8 +2162,9 @@ namespace ClipManager
                 searchForm.Dispose();
             }
 
-            //base.OnFormClosing(e);
-            
+            System.Diagnostics.Debug.WriteLine("Exit app...");
+            //System.Threading.Thread.Sleep(10000);
+
             // Ensure application exits
             Application.Exit();
 	    }

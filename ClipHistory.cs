@@ -707,6 +707,13 @@ namespace ClipManager
                 }
             }
 
+            _changesSinceLastSave++;
+            if (_changesSinceLastSave >= 10)
+            {
+                _changesSinceLastSave = 0;
+                OnAutoSaveRequested();
+            }
+            
             _fixedClips.Add(item);
             return true;
         }
@@ -749,16 +756,28 @@ namespace ClipManager
             }
 
             // Fall back to TextContent match
+            var hasChanges = false;
             for (int i = 0; i < _fixedClips.Count; i++)
             {
                 if (string.Equals(_fixedClips[i].TextContent, item.TextContent, StringComparison.Ordinal))
                 {
                     _fixedClips.RemoveAt(i);
-                    return true;
+                    hasChanges = true;
+                    break;
                 }
             }
 
-            return false;
+            if(hasChanges){
+	            _changesSinceLastSave++;
+	            if (_changesSinceLastSave >= 10)
+	            {
+	                _changesSinceLastSave = 0;
+	                OnAutoSaveRequested();
+	            }
+            }
+            	
+
+            return hasChanges;
         }
 
         /// <summary>
@@ -792,6 +811,13 @@ namespace ClipManager
                 return false;
             }
 
+            _changesSinceLastSave++;
+            if (_changesSinceLastSave >= 10)
+            {
+                _changesSinceLastSave = 0;
+                OnAutoSaveRequested();
+            }
+            
             _fixedClips[index].TextContent = newTextContent;
             return true;
         }
