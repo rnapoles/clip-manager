@@ -93,7 +93,7 @@ namespace ClipManager
                 IgnoreText = currentConfig.IgnoreText,
                 IgnoreBitmap = currentConfig.IgnoreBitmap,
                 IgnoreFileList = currentConfig.IgnoreFileList,
-                ShowClipsHotkey = currentConfig.ShowClipsHotkey,
+                //ShowClipsHotkey = currentConfig.ShowClipsHotkey,
                 SearchHotkey = currentConfig.SearchHotkey,
                 OnlineSearchHotkey = currentConfig.OnlineSearchHotkey,
                 SaveHistoryAcrossSessions = currentConfig.SaveHistoryAcrossSessions,

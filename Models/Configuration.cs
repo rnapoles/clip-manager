@@ -12,7 +12,7 @@ namespace ClipManager.Models
         public bool IgnoreText { get; set; }
         public bool IgnoreBitmap { get; set; }
         public int MaxTrayMenuItems { get; set; }
-        public HotkeyConfig ShowClipsHotkey { get; set; }
+        //public HotkeyConfig ShowClipsHotkey { get; set; }
         public HotkeyConfig SearchHotkey { get; set; }
         public HotkeyConfig OnlineSearchHotkey { get; set; }
 
@@ -63,7 +63,7 @@ namespace ClipManager.Models
             RunOnStartup = false;
             
             // Default hotkeys
-            ShowClipsHotkey = new HotkeyConfig(Keys.V, KeyModifiers.Control | KeyModifiers.Shift);
+            //ShowClipsHotkey = new HotkeyConfig(Keys.V, KeyModifiers.Control | KeyModifiers.Shift);
             SearchHotkey = new HotkeyConfig(Keys.F3, KeyModifiers.Control | KeyModifiers.Shift);
             OnlineSearchHotkey = new HotkeyConfig(Keys.S, KeyModifiers.Control | KeyModifiers.Shift);
             PrimaryPasteHotkey = new HotkeyConfig(Keys.Insert, KeyModifiers.Control | KeyModifiers.Shift);

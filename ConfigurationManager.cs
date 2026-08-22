@@ -449,7 +449,7 @@ namespace ClipManager
             };
 
             // Collect all hotkeys
-            addHotkey(config.ShowClipsHotkey, "Show Clips");
+            //addHotkey(config.ShowClipsHotkey, "Show Clips");
             addHotkey(config.SearchHotkey, "Search History");
             addHotkey(config.OnlineSearchHotkey, "Online Search");
             addHotkey(config.PrimaryPasteHotkey, "Primary Paste");

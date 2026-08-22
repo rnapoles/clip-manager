@@ -36,6 +36,7 @@ namespace ClipManager
 		private AddFixedItemDialog addFixedItemDialog;
 		private ManageFixedItemsDialog manageFixedItemsDialog;
 		//private Control menuOwner; // Hidden control to own context menus
+		MethodInfo showMenuMethod = null;
 
 		public TrayApplicationContext()
 		{
@@ -55,6 +56,9 @@ namespace ClipManager
 			AppDomain.CurrentDomain.ProcessExit += new EventHandler(OnApplicationExit);
 			SystemEvents.SessionEnding += OnSessionEnding;
 
+			showMenuMethod = typeof(NotifyIcon).GetMethod("ShowContextMenu",
+			                                                         BindingFlags.Instance | BindingFlags.NonPublic);
+			
 			// Force handle creation with proper window styles before anything else
 			// This ensures WS_EX_TOOLWINDOW is set from the start
 			/*if (!this.IsHandleCreated)
@@ -399,7 +403,7 @@ namespace ClipManager
 			hotkeyManager = new HotkeyManager();
 			
 			// Register show clips hotkey
-			if (config.ShowClipsHotkey != null)
+			/*if (config.ShowClipsHotkey != null)
 			{
 				bool success = hotkeyManager.RegisterHotkey(
 					config.ShowClipsHotkey,
@@ -410,7 +414,7 @@ namespace ClipManager
 				{
 					MessageBox.Show("Failed to register show clips hotkey");
 				}
-			}
+			}*/
 
 			// Register search hotkey
 			if (config.SearchHotkey != null)
@@ -536,26 +540,26 @@ namespace ClipManager
 			{
 				// Left click - show recent clips
 				ShowLeftMenu();
-				trayIcon.ContextMenuStrip = leftMenu;
 				//Debug.WriteLine("MouseButtons.Left");
 			}
 			else if (e.Button == MouseButtons.Right)
 			{
 				// Right click - show context menu with clips
 				ShowRightMenu();
-				trayIcon.ContextMenuStrip = rightMenu;
 				//Debug.WriteLine("MouseButtons.Right");
 			}
 
-			MethodInfo showMenuMethod = typeof(NotifyIcon).GetMethod("ShowContextMenu",
-			                                                         BindingFlags.Instance | BindingFlags.NonPublic);
+		}
+
+		private void ShowMenu()
+		{
 			
 			if (showMenuMethod != null)
 			{
 				showMenuMethod.Invoke(trayIcon, null);
 			}
 		}
-
+		
 		/// <summary>
 		/// Builds and shows the context menu with recent clips
 		/// </summary>
@@ -706,6 +710,8 @@ namespace ClipManager
 			//trayMenu.Show(menuOwner, menuOwner.PointToClient(menuPosition));
 			//trayMenu.Show(menuPosition);
 			
+			trayIcon.ContextMenuStrip = rightMenu;
+			ShowMenu();
 		}
 
 		/// <summary>
@@ -714,6 +720,8 @@ namespace ClipManager
 		private void ShowLeftMenu()
 		{
 			ShowLeftMenuWithSearch(false);
+			trayIcon.ContextMenuStrip = leftMenu;
+			ShowMenu();
 		}
 
 		/// <summary>
@@ -741,6 +749,8 @@ namespace ClipManager
 			leftMenu.Closed += (s, e) => StopMenuCloseMonitoring();
 
 			// Add search field if requested
+			Debug.WriteLine(String.Format("Show search {0}", includeSearch));
+				
 			TextBox searchBox = null;
 			if (includeSearch)
 			{
@@ -750,6 +760,7 @@ namespace ClipManager
 				searchBox = searchControl.Item2;
 				leftMenu.Items.Add(searchHost);
 				leftMenu.Items.Add(new ToolStripSeparator());
+				Debug.WriteLine(searchBox.GetType().FullName);
 			}
 
 			// Try to get current clipboard content
@@ -835,21 +846,25 @@ namespace ClipManager
 				};
 				
 				// Also use BeginInvoke to focus after the menu is fully shown
+				/*
 				leftMenu.BeginInvoke(new Action(() =>
 				                                {
-				                                	// Force the menu window to foreground first
-				                                	WinHelper.ForceControlFocus(capturedSearchBox);
-				                                	
-				                                	capturedSearchBox.Select();
-				                                	capturedSearchBox.Focus();
-				                                	
-				                                	// Clear placeholder text immediately if present
-				                                	if (capturedSearchBox.Text == "Search..." && capturedSearchBox.ForeColor == Color.Gray)
-				                                	{
-				                                		capturedSearchBox.Text = "";
-				                                		capturedSearchBox.ForeColor = Color.Black;
-				                                	}
+
 				                                }));
+				*/
+				
+				// Force the menu window to foreground first
+				WinHelper.ForceControlFocus(capturedSearchBox);
+				
+				capturedSearchBox.Select();
+				capturedSearchBox.Focus();
+				
+				// Clear placeholder text immediately if present
+				if (capturedSearchBox.Text == "Search..." && capturedSearchBox.ForeColor == Color.Gray)
+				{
+					capturedSearchBox.Text = "";
+					capturedSearchBox.ForeColor = Color.Black;
+				}
 				
 			} else {
 				WinHelper.ForceControlFocus(leftMenu);
@@ -1204,8 +1219,10 @@ namespace ClipManager
 				
 				if (success && hotkeyManager.TargetWindowHandle != IntPtr.Zero)
 				{
-					// Send WM_PASTE message to the target window
-					WinHelper.SendMessage(hotkeyManager.TargetWindowHandle, WinHelper.WM_PASTE, IntPtr.Zero, IntPtr.Zero);
+					Debug.WriteLine(hotkeyManager.TargetWindowHandle.ToString("X8"));
+					//WinHelper.InsertTextAndForceFocus(hotkeyManager.TargetWindowHandle, clip.TextContent);
+					//WinHelper.InsertTextAndMsgFocus(hotkeyManager.TargetWindowHandle, clip.TextContent);
+					WinHelper.InsertText(hotkeyManager.TargetWindowHandle, clip.TextContent);
 					hotkeyManager.ResetTargetWindowHandle(); // Reset after use
 				}
 				else if (!success)
@@ -1225,32 +1242,9 @@ namespace ClipManager
 		/// </summary>
 		private void OnClipSelectedAndMoveToTopWithPaste(ClipItem clip)
 		{
-			if (clip != null)
-			{
-				bool success = clipboardWriter.WriteToClipboard(clip);
-				
-				if (success)
-				{
-					// Move the clip to the top of history by removing and re-adding it
-					clipHistory.MoveToTop(clip);
-					
-					// Send WM_PASTE message to the target window if available
-					if (hotkeyManager.TargetWindowHandle != IntPtr.Zero)
-					{
-						WinHelper.SendMessage(hotkeyManager.TargetWindowHandle, WinHelper.WM_PASTE, IntPtr.Zero, IntPtr.Zero);
-						hotkeyManager.ResetTargetWindowHandle(); // Reset after use
-					}
-				}
-				else
-				{
-					MessageBox.Show(
-						"Failed to write clip to clipboard. The clipboard may be locked by another application.",
-						"ClipManager",
-						MessageBoxButtons.OK,
-						MessageBoxIcon.Warning
-					);
-				}
-			}
+			OnClipSelectedWithPaste(clip);
+			// Move the clip to the top of history by removing and re-adding it
+			//clipHistory.MoveToTop(clip);
 		}
 
 		/// <summary>
@@ -1304,6 +1298,7 @@ namespace ClipManager
 		private void PerformPrimaryPaste()
 		{
 			// Primary paste shows the clip list at cursor position
+			Debug.WriteLine(String.Format("PerformPrimaryPaste {0}", false));
 			ShowLeftMenu();
 		}
 
@@ -1314,7 +1309,10 @@ namespace ClipManager
 		{
 			// Secondary paste shows the clip list at cursor position
 			// ShowClipListMenu();
+			Debug.WriteLine(String.Format("PerformSecondaryPaste {0}", true));
 			ShowLeftMenuWithSearch(true);
+			trayIcon.ContextMenuStrip = leftMenu;
+			ShowMenu();
 		}
 
 		/// <summary>
@@ -1435,46 +1433,55 @@ namespace ClipManager
 		/// <returns>Full path to the executable if found, null otherwise</returns>
 		private string FindExecutableInPath(string fileName)
 		{
-			// If already has an extension, search as-is
-			// Otherwise, try common executable extensions
-			string[] extensions = Path.HasExtension(fileName)
-				? new[] { "" }
-				: new[] { ".exe", ".bat", ".cmd", ".com" };
 
-			// Get PATH environment variable
-			string pathEnv = Environment.GetEnvironmentVariable("PATH");
-			if (string.IsNullOrEmpty(pathEnv))
-			{
-				return null;
-			}
-
-			// Split PATH into directories
-			string[] pathDirs = pathEnv.Split(';');
-
-			// Search each directory in PATH
-			foreach (string dir in pathDirs)
-			{
-				if (string.IsNullOrWhiteSpace(dir))
+			try {
+			
+				// If already has an extension, search as-is
+				// Otherwise, try common executable extensions
+				string[] extensions = Path.HasExtension(fileName)
+					? new[] { "" }
+					: new[] { ".exe", ".bat", ".cmd", ".com" };
+	
+				// Get PATH environment variable
+				string pathEnv = Environment.GetEnvironmentVariable("PATH");
+				if (string.IsNullOrEmpty(pathEnv))
 				{
-					continue;
+					return null;
 				}
-
-				try
+	
+				// Split PATH into directories
+				string[] pathDirs = pathEnv.Split(';');
+	
+				// Search each directory in PATH
+				foreach (string dir in pathDirs)
 				{
-					foreach (string ext in extensions)
+					
+					if (string.IsNullOrWhiteSpace(dir))
 					{
-						string fullPath = Path.Combine(dir.Trim(), fileName + ext);
-						if (File.Exists(fullPath))
+						continue;
+					}
+	
+					try
+					{
+						foreach (string ext in extensions)
 						{
-							return fullPath;
+							string fullPath = Path.Combine(dir.Trim(), fileName + ext);
+							if (File.Exists(fullPath))
+							{
+								return fullPath;
+							}
 						}
 					}
+					catch
+					{
+						// Skip invalid paths
+						continue;
+					}
 				}
-				catch
-				{
-					// Skip invalid paths
-					continue;
-				}
+				
+			} catch {
+			    // Catch-all for other issues (like null paths or unauthorized access)
+			    
 			}
 
 			return null;

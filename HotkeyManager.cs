@@ -55,6 +55,8 @@ namespace ClipManager
 
         // Hotkey tracking
         private Dictionary<int, Action> hotkeyCallbacks;
+        private Dictionary<int, string> hotkeys;
+
         private int nextHotkeyId;
         private bool disposed;
 
@@ -74,6 +76,8 @@ namespace ClipManager
         public HotkeyManager()
         {
             hotkeyCallbacks = new Dictionary<int, Action>();
+            hotkeys = new Dictionary<int, string>();
+
             nextHotkeyId = 1;
             disposed = false;
 
@@ -107,6 +111,7 @@ namespace ClipManager
             if (success)
             {
                 hotkeyCallbacks[hotkeyId] = callback;
+                hotkeys[hotkeyId] = HotkeyConfig.FormatHotkeyDisplay(key, modifiers);
             }
             else
             {
@@ -205,6 +210,8 @@ namespace ClipManager
                     {
                         callback.Invoke();
                     }
+
+                    System.Diagnostics.Debug.WriteLine(hotkeys[hotkeyId]);
                 }
             }
 

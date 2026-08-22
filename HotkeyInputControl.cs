@@ -46,6 +46,10 @@ namespace ClipManager
                 modifiers |= KeyModifiers.Shift;
             if (e.Alt)
                 modifiers |= KeyModifiers.Alt;
+			if (e.KeyCode == Keys.LWin || e.KeyCode == Keys.RWin)
+			{
+				modifiers |= KeyModifiers.Windows;
+			}
 
             // Check if only modifier keys were pressed (invalid combination)
             if (IsModifierKey(keyCode))
@@ -66,7 +70,7 @@ namespace ClipManager
             capturedModifiers = modifiers;
 
             // Update the display
-            Text = FormatHotkeyDisplay(capturedKey, capturedModifiers);
+            Text = HotkeyConfig.FormatHotkeyDisplay(capturedKey, capturedModifiers);
 
             base.OnKeyDown(e);
         }
@@ -86,86 +90,6 @@ namespace ClipManager
                    key == Keys.RControlKey ||
                    key == Keys.LShiftKey ||
                    key == Keys.RShiftKey;
-        }
-
-        /// <summary>
-        /// Formats a hotkey combination for display as "CTRL + SHIFT + KEY"
-        /// </summary>
-        public string FormatHotkeyDisplay(Keys key, KeyModifiers modifiers)
-        {
-            if (key == Keys.None)
-            {
-                return string.Empty;
-            }
-
-            StringBuilder display = new StringBuilder();
-
-            // Add modifiers in consistent order
-            if ((modifiers & KeyModifiers.Control) != 0)
-            {
-                display.Append("CTRL + ");
-            }
-            if ((modifiers & KeyModifiers.Alt) != 0)
-            {
-                display.Append("ALT + ");
-            }
-            if ((modifiers & KeyModifiers.Shift) != 0)
-            {
-                display.Append("SHIFT + ");
-            }
-            if ((modifiers & KeyModifiers.Windows) != 0)
-            {
-                display.Append("WIN + ");
-            }
-
-            // Add the key name
-            display.Append(GetKeyName(key));
-
-            return display.ToString();
-        }
-
-        /// <summary>
-        /// Gets a friendly name for a key
-        /// </summary>
-        private string GetKeyName(Keys key)
-        {
-            // Handle special keys
-            switch (key)
-            {
-                case Keys.Insert:
-                    return "INSERT";
-                case Keys.Delete:
-                    return "DELETE";
-                case Keys.Home:
-                    return "HOME";
-                case Keys.End:
-                    return "END";
-                case Keys.PageUp:
-                    return "PAGE UP";
-                case Keys.PageDown:
-                    return "PAGE DOWN";
-                case Keys.Space:
-                    return "SPACE";
-                case Keys.Back:
-                    return "BACKSPACE";
-                case Keys.Return:
-                    return "ENTER";
-                case Keys.Escape:
-                    return "ESC";
-                case Keys.Tab:
-                    return "TAB";
-                case Keys.Up:
-                    return "UP";
-                case Keys.Down:
-                    return "DOWN";
-                case Keys.Left:
-                    return "LEFT";
-                case Keys.Right:
-                    return "RIGHT";
-                default:
-                    // For alphanumeric and function keys, use the key name
-                    return key.ToString().ToUpper();
-            }
         }
 
         /// <summary>
@@ -196,7 +120,7 @@ namespace ClipManager
             {
                 capturedKey = config.Key;
                 capturedModifiers = config.Modifiers;
-                Text = FormatHotkeyDisplay(capturedKey, capturedModifiers);
+                Text = HotkeyConfig.FormatHotkeyDisplay(capturedKey, capturedModifiers);
             }
         }
 
