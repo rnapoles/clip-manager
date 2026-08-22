@@ -20,8 +20,9 @@ namespace ClipManager
             if (m.Msg == WinHelper.WM_LBUTTONDOWN)
             {
             	
-            	Debug.WriteLine(String.Format("Global Click Detected! Target Handle: {0}", m.HWnd));
-				//String s = GetWindowClassName(m.HWnd);
+            	//Debug.WriteLine(String.Format("Global Click Detected! Target Handle: {0}", m.HWnd));
+              //String s = GetWindowClassName(m.HWnd);
+
 	            Control clickedControl = Control.FromHandle(m.HWnd);
 	            
 	            /*if (clickedControl != null) {
@@ -47,9 +48,9 @@ namespace ClipManager
 	            
                 int x = (int)(m.LParam.ToInt32() & 0xFFFF);
                 int y = (int)((m.LParam.ToInt32() >> 16) & 0xFFFF);
-                Point clickPoint = new Point(x, y);
 
-				ToolStripDropDownMenu dropDownMenu = (ToolStripDropDownMenu) clickedControl;
+                var clickPoint = new Point(x, y);
+				var dropDownMenu = (ToolStripDropDownMenu) clickedControl;
 				
                 // 4. Match coordinates against individual menu items
                 ToolStripItem clickedItem = dropDownMenu.Items
@@ -58,10 +59,10 @@ namespace ClipManager
 
                 // 5. Target specific ToolStripMenuItems (ignoring separators, etc.)
                 if (clickedItem is CustomToolStripMenuItem) {
-                	CustomToolStripMenuItem entry = (CustomToolStripMenuItem) clickedItem;
+                	var entry = (CustomToolStripMenuItem) clickedItem;
                     //Console.WriteLine($"Intercepted Menu Item Click: {menuItem.Text}");
                     if(!entry.IsClicked){
-						Debug.WriteLine(String.Format("{0} {1} {2}", entry.Name ,entry.Text , entry.IsClicked));
+                      //Debug.WriteLine(String.Format("{0} {1} {2}", entry.Name ,entry.Text , entry.IsClicked));
                     	entry.PerformClick();
                     	entry.IsClicked = false;
                     }
@@ -73,7 +74,7 @@ namespace ClipManager
                 //return false; 
             }
 
-            this.FindWindows();
+            //this.FindWindows();
             
             // Let all other messages pass through
             return false;
@@ -110,6 +111,7 @@ namespace ClipManager
 
 		    //MessageBox.Show(sb.ToString(), "Process Tracker");
 		    Debug.WriteLine(String.Format("{0}",sb.ToString()));
+
 		}
     }
 }

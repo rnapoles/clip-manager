@@ -127,8 +127,8 @@ namespace ClipManager
 
 		protected override void OnMouseDown(MouseEventArgs mea)
 		{
-			String s = String.Format("X:{0}, Y:{1}", mea.X, mea.Y);
-			System.Diagnostics.Debug.WriteLine(s);
+			//String s = String.Format("X:{0}, Y:{1}", mea.X, mea.Y);
+			//System.Diagnostics.Debug.WriteLine(s);
 			base.OnMouseDown(mea);
 		}
 		

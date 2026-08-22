@@ -39,10 +39,10 @@ namespace ClipManager
                 
                 // Use ApplicationContext instead of passing form to Application.Run
                 // This prevents the form from being treated as the main application window
-                MainForm mainForm = new MainForm();
-                Application.Run(new OldTrayApplicationContext(mainForm));
+                //MainForm mainForm = new MainForm();
+                //Application.Run(new OldTrayApplicationContext(mainForm));
 
-                //Application.Run(new TrayApplicationContext());
+                Application.Run(new TrayApplicationContext());
             }
         }
     }

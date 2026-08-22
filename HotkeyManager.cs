@@ -111,10 +111,8 @@ namespace ClipManager
             else
             {
                 // Log the failure (in a real app, use proper logging)
-                int error = Marshal.GetLastWin32Error();
-                System.Diagnostics.Debug.WriteLine(
-                    string.Format("Failed to register hotkey {0} with modifiers {1}. Error code: {2}", 
-                    key, modifiers, error));
+                //int error = Marshal.GetLastWin32Error();
+                //System.Diagnostics.Debug.WriteLine(string.Format("Failed to register hotkey {0} with modifiers {1}. Error code: {2}", key, modifiers, error));
             }
 
             return success;

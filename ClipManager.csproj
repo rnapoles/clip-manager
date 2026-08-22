@@ -73,11 +73,15 @@
     <Compile Include="HotkeyManager.cs" />
     <Compile Include="IconManager.cs" />
     <Compile Include="IMessenger.cs" />
+
+    <!--
     <Compile Include="MainForm.cs" />
+    <Compile Include="OldTrayApplicationContext.cs" />
+    -->
+
     <Compile Include="ManageFixedItemsDialog.cs" />
     <Compile Include="MessengerFactory.cs" />
     <Compile Include="MessengerUI.cs" />
-    <Compile Include="OldTrayApplicationContext.cs" />
     <Compile Include="ProcessWindowFinder.cs" />
     <Compile Include="SearchForm.cs">
       <SubType>Form</SubType>

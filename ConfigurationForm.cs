@@ -1376,7 +1376,7 @@ namespace ClipManager
             catch (Exception ex)
             {
                 // If icon loading fails, just leave the preview empty
-                System.Diagnostics.Debug.WriteLine("Failed to load icon: " + ex.Message);
+                //System.Diagnostics.Debug.WriteLine("Failed to load icon: " + ex.Message);
             }
         }
         

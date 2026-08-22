@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using System.Reflection;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
 //using System.Threading;
@@ -18,11 +19,9 @@ namespace ClipManager
     {
         //private MainForm mainForm;
         
-
-
         private NotifyIcon trayIcon;
-        private ContextMenuStripEx trayMenu;
-        private ContextMenuStripEx currentClipMenu;
+        private ContextMenuStripEx rightMenu;
+        private ContextMenuStripEx leftMenu;
         private ClipboardMonitor clipboardMonitor;
         private ClipHistory clipHistory;
         private ConfigurationManager configManager;
@@ -120,16 +119,17 @@ namespace ClipManager
             trayIcon.MouseClick += TrayIcon_MouseClick;
 
             // Create the context menu (will be rebuilt dynamically)
-            trayMenu = new ContextMenuStripEx();
-            trayMenu.Renderer = new CustomToolStripProfessionalRenderer();
+            rightMenu = new ContextMenuStripEx();
+            rightMenu.Renderer = new CustomToolStripProfessionalRenderer();
+            trayIcon.ContextMenuStrip = rightMenu;
 
             // Configure menu to close when clicking outside
-            trayMenu.AutoClose = true;
+            rightMenu.AutoClose = true;
             
             // Add opened/closed event handlers to manage timer
-            trayMenu.Opening += (s, e) => EnsureHiddenFromTaskbar(); // Reapply styles before showing
-            trayMenu.Opened += (s, e) => StartMenuCloseMonitoring();
-            trayMenu.Closed += (s, e) => StopMenuCloseMonitoring();
+            rightMenu.Opening += (s, e) => EnsureHiddenFromTaskbar(); // Reapply styles before showing
+            rightMenu.Opened += (s, e) => StartMenuCloseMonitoring();
+            rightMenu.Closed += (s, e) => StopMenuCloseMonitoring();
             
             // Create timer for monitoring menu focus
             menuCloseTimer = new System.Windows.Forms.Timer();
@@ -146,7 +146,8 @@ namespace ClipManager
         private void EnsureHiddenFromTaskbar()
         {
         	
-        	Debug.WriteLine("==EnsureHiddenFromTaskbar==");
+        	//Debug.WriteLine("==EnsureHiddenFromTaskbar==");
+        	
         	/*
         	IntPtr hWnd = ProcessWindowFinder.GetParkingWindowHandle();
             if (hWnd != IntPtr.Zero)
@@ -260,13 +261,13 @@ namespace ClipManager
         private void MenuCloseTimer_Tick(object sender, EventArgs e)
         {
             // Check if tray menu is visible
-            if (trayMenu != null && trayMenu.Visible)
+            if (rightMenu != null && rightMenu.Visible)
             {
                 // Get current mouse position
                 Point mousePos = Control.MousePosition;
                 
                 // Get menu bounds
-                Rectangle menuBounds = new Rectangle(trayMenu.Location, trayMenu.Size);
+                Rectangle menuBounds = new Rectangle(rightMenu.Location, rightMenu.Size);
                 
                 // Check if mouse is outside menu and a mouse button is pressed
                 if (!menuBounds.Contains(mousePos))
@@ -275,20 +276,20 @@ namespace ClipManager
                     if (Control.MouseButtons == MouseButtons.Left || 
                         Control.MouseButtons == MouseButtons.Right)
                     {
-                        trayMenu.Close();
+                        rightMenu.Close();
                     }
                 }
                 //HideFromTaskbar();
             }
             
             // Check if clip menu is visible
-            if (currentClipMenu != null && currentClipMenu.Visible)
+            if (leftMenu != null && leftMenu.Visible)
             {
                 // Get current mouse position
                 Point mousePos = Control.MousePosition;
                 
                 // Get menu bounds
-                Rectangle menuBounds = new Rectangle(currentClipMenu.Location, currentClipMenu.Size);
+                Rectangle menuBounds = new Rectangle(leftMenu.Location, leftMenu.Size);
                 
                 // Check if mouse is outside menu and a mouse button is pressed
                 if (!menuBounds.Contains(mousePos))
@@ -297,7 +298,7 @@ namespace ClipManager
                     if (Control.MouseButtons == MouseButtons.Left || 
                         Control.MouseButtons == MouseButtons.Right)
                     {
-                        currentClipMenu.Close();
+                        leftMenu.Close();
                     }
                 }
             }
@@ -397,7 +398,7 @@ namespace ClipManager
             {
                 bool success = hotkeyManager.RegisterHotkey(
                     config.ShowClipsHotkey,
-                    () => ShowClipListMenu()
+                    () => ShowLeftMenu()
                 );
                 
                 if (!success)
@@ -529,23 +530,34 @@ namespace ClipManager
             if (e.Button == MouseButtons.Left)
             {
                 // Left click - show recent clips
-                ShowClipListMenu();
+                ShowLeftMenu();
+                trayIcon.ContextMenuStrip = leftMenu;
+                //Debug.WriteLine("MouseButtons.Left");
             }
             else if (e.Button == MouseButtons.Right)
             {
                 // Right click - show context menu with clips
-                BuildAndShowContextMenu();
-                //trayIcon.ContextMenuStrip = trayMenu;
+                ShowRightMenu();
+                trayIcon.ContextMenuStrip = rightMenu;
+                //Debug.WriteLine("MouseButtons.Right");
             }
+
+			MethodInfo showMenuMethod = typeof(NotifyIcon).GetMethod("ShowContextMenu", 
+			    BindingFlags.Instance | BindingFlags.NonPublic);
+            
+			if (showMenuMethod != null)
+			{
+			    showMenuMethod.Invoke(trayIcon, null);
+			}
         }
 
         /// <summary>
         /// Builds and shows the context menu with recent clips
         /// </summary>
-        private void BuildAndShowContextMenu()
+        private void ShowRightMenu()
         {
             // Clear existing items
-            trayMenu.Items.Clear();
+            rightMenu.Items.Clear();
 
             // Create Clipboard submenu
             ToolStripMenuItem clipboardSubmenu = new ToolStripMenuItem("📋 Clipboard");
@@ -603,7 +615,7 @@ namespace ClipManager
             }
 
             // Add the Clipboard submenu to the main menu
-            trayMenu.Items.Add(clipboardSubmenu);
+            rightMenu.Items.Add(clipboardSubmenu);
             //trayMenu.Items.Add(new ToolStripSeparator());
 
             // Add standard menu items
@@ -619,42 +631,42 @@ namespace ClipManager
             manageFixedItems.Click += ManageFixedItems_Click;
             fixedItemsSubmenu.DropDownItems.Add(manageFixedItems);
 
-            trayMenu.Items.Add(fixedItemsSubmenu);
-            trayMenu.Items.Add(new ToolStripSeparator());
+            rightMenu.Items.Add(fixedItemsSubmenu);
+            rightMenu.Items.Add(new ToolStripSeparator());
             
             // Other
             ToolStripMenuItem configItem = new ToolStripMenuItem("Configuration");
             configItem.Click += ConfigItem_Click;
-            trayMenu.Items.Add(configItem);
+            rightMenu.Items.Add(configItem);
 
             ToolStripMenuItem manageItem = new ToolStripMenuItem("Manage");
             manageItem.Click += ManageItem_Click;
-            trayMenu.Items.Add(manageItem);
+            rightMenu.Items.Add(manageItem);
 
             ToolStripMenuItem saveClipSetItem = new ToolStripMenuItem("Save Clip Set");
             saveClipSetItem.Click += SaveClipSetItem_Click;
-            trayMenu.Items.Add(saveClipSetItem);
+            rightMenu.Items.Add(saveClipSetItem);
 
             ToolStripMenuItem loadClipSetItem = new ToolStripMenuItem("Load Clip Set");
             loadClipSetItem.Click += LoadClipSetItem_Click;
-            trayMenu.Items.Add(loadClipSetItem);
+            rightMenu.Items.Add(loadClipSetItem);
 
             ToolStripMenuItem clearBitmapsItem = new ToolStripMenuItem("Clear All Bitmaps");
             clearBitmapsItem.Click += ClearBitmapsItem_Click;
             clearBitmapsItem.Enabled = clipHistory.HasClipType(ClipContentType.Bitmap);
-            trayMenu.Items.Add(clearBitmapsItem);
+            rightMenu.Items.Add(clearBitmapsItem);
 
             ToolStripMenuItem clearFileEntriesItem = new ToolStripMenuItem("Clear All File Entries");
             clearFileEntriesItem.Click += ClearFileEntriesItem_Click;
             clearFileEntriesItem.Enabled = clipHistory.HasClipType(ClipContentType.FileList);
-            trayMenu.Items.Add(clearFileEntriesItem);
+            rightMenu.Items.Add(clearFileEntriesItem);
 
             ToolStripMenuItem clearEmptyEntriesItem = new ToolStripMenuItem("Clear All Empty Entries");
             clearEmptyEntriesItem.Click += ClearEmptyEntriesItem_Click;
             clearEmptyEntriesItem.Enabled = clipHistory.HasEmptyClips();
-            trayMenu.Items.Add(clearEmptyEntriesItem);
+            rightMenu.Items.Add(clearEmptyEntriesItem);
 
-            trayMenu.Items.Add(new ToolStripSeparator());
+            rightMenu.Items.Add(new ToolStripSeparator());
 
             
             //trayMenu.Items.Add(addFixedItem);
@@ -681,46 +693,47 @@ namespace ClipManager
 
             ToolStripMenuItem exitItem = new ToolStripMenuItem("Exit");
             exitItem.Click += ExitItem_Click;
-            trayMenu.Items.Add(exitItem);
+            rightMenu.Items.Add(exitItem);
 
             // Show the menu at calculated position
-            Point menuPosition = CalculatePopupPosition(trayMenu.Size);
+            //Point menuPosition = CalculatePopupPosition(trayMenu.Size);
             // Show menu relative to the hidden control to prevent form from appearing in taskbar
             //trayMenu.Show(menuOwner, menuOwner.PointToClient(menuPosition));
-            trayMenu.Show(menuPosition);
+            //trayMenu.Show(menuPosition);
+            
         }
 
         /// <summary>
         /// Shows the list of recent clips
         /// </summary>
-        private void ShowClipListMenu()
+        private void ShowLeftMenu()
         {
-            ShowClipListMenuWithSearch(false);
+            ShowLeftMenuWithSearch(false);
         }
 
         /// <summary>
         /// Shows the list of recent clips with optional search field
         /// </summary>
         /// <param name="includeSearch">Whether to include a search input field</param>
-        private void ShowClipListMenuWithSearch(bool includeSearch = false)
+        private void ShowLeftMenuWithSearch(bool includeSearch = false)
         {
             // Close any existing clip menu
-            if (currentClipMenu != null && currentClipMenu.Visible)
+            if (leftMenu != null && leftMenu.Visible)
             {
-                currentClipMenu.Close();
-                currentClipMenu.Dispose();
+                leftMenu.Close();
+                leftMenu.Dispose();
             }
 
             // Create a temporary context menu for clips
-            currentClipMenu = new ContextMenuStripEx();
+            leftMenu = new ContextMenuStripEx();
             
             // Configure menu to close when clicking outside
-            currentClipMenu.AutoClose = true;
+            leftMenu.AutoClose = true;
             
             // Add opened/closed event handlers to manage timer
-            currentClipMenu.Opening += (s, e) => EnsureHiddenFromTaskbar(); // Reapply styles before showing
-            currentClipMenu.Opened += (s, e) => StartMenuCloseMonitoring();
-            currentClipMenu.Closed += (s, e) => StopMenuCloseMonitoring();
+            leftMenu.Opening += (s, e) => EnsureHiddenFromTaskbar(); // Reapply styles before showing
+            leftMenu.Opened += (s, e) => StartMenuCloseMonitoring();
+            leftMenu.Closed += (s, e) => StopMenuCloseMonitoring();
 
             // Add search field if requested
             TextBox searchBox = null;
@@ -730,8 +743,8 @@ namespace ClipManager
                 Tuple<ToolStripControlHost, TextBox> searchControl = CreateSearchControl();
                 ToolStripControlHost searchHost = searchControl.Item1;
                 searchBox = searchControl.Item2;
-                currentClipMenu.Items.Add(searchHost);
-                currentClipMenu.Items.Add(new ToolStripSeparator());
+                leftMenu.Items.Add(searchHost);
+                leftMenu.Items.Add(new ToolStripSeparator());
             }
 
             // Try to get current clipboard content
@@ -757,8 +770,8 @@ namespace ClipManager
                 ClipItem capturedClip = currentClipboard;
                 currentItem.Click += (s, e) => OnClipSelectedWithPaste(capturedClip);
                 
-                currentClipMenu.Items.Add(currentItem);
-                currentClipMenu.Items.Add(new ToolStripSeparator());
+                leftMenu.Items.Add(currentItem);
+                leftMenu.Items.Add(new ToolStripSeparator());
                 
                 // Account for current clipboard item and separator in index calculation
                 currentClipboardOffset += 2;
@@ -770,7 +783,7 @@ namespace ClipManager
             {
                 ToolStripMenuItem emptyItem = new ToolStripMenuItem("No clips available");
                 emptyItem.Enabled = false;
-                currentClipMenu.Items.Add(emptyItem);
+                leftMenu.Items.Add(emptyItem);
             }
             else
             {
@@ -786,38 +799,38 @@ namespace ClipManager
                     ClipItem capturedClip = clip;
                     clipItem.Click += (s, e) => OnClipSelectedAndMoveToTopWithPaste(capturedClip);
                     
-                    currentClipMenu.Items.Add(clipItem);
+                    leftMenu.Items.Add(clipItem);
                 }
 
                 // Set default selected item based on configuration (only if not showing search)
                 if (!includeSearch)
                 {
-                    SetDefaultSelectedItem(currentClipMenu, currentClipboardOffset, displayCount);
+                    SetDefaultSelectedItem(leftMenu, currentClipboardOffset, displayCount);
                 }
             }
 
             // Show the menu at calculated position
-            Point menuPosition = CalculatePopupPosition(currentClipMenu.Size);
+            //Point menuPosition = CalculatePopupPosition(currentClipMenu.Size);
             // Show menu relative to the hidden control to prevent form from appearing in taskbar
             //currentClipMenu.Show(menuOwner, menuOwner.PointToClient(menuPosition));
-            currentClipMenu.Show(menuPosition);
+            //currentClipMenu.Show(menuPosition);
 
             // Focus the search box if it was added
             if (searchBox != null)
             {
                 // Capture the search box reference for the event handler
                 TextBox capturedSearchBox = searchBox;
-                ContextMenuStrip capturedMenu = currentClipMenu;
+                ContextMenuStrip capturedMenu = leftMenu;
                 
                 // Use multiple approaches to ensure focus
-                currentClipMenu.Opening += (s, e) =>
+                leftMenu.Opening += (s, e) =>
                 {
                     capturedSearchBox.Select();
                     capturedSearchBox.Focus();
                 };
                 
                 // Also use BeginInvoke to focus after the menu is fully shown
-                currentClipMenu.BeginInvoke(new Action(() =>
+                leftMenu.BeginInvoke(new Action(() =>
                 {
                     // Force the menu window to foreground first
                     WinHelper.ForceControlFocus(capturedSearchBox);
@@ -832,8 +845,9 @@ namespace ClipManager
                         capturedSearchBox.ForeColor = Color.Black;
                     }
                 }));
+                
             } else {
-              WinHelper.ForceControlFocus(currentClipMenu);
+              WinHelper.ForceControlFocus(leftMenu);
             }
         }
 
@@ -901,10 +915,10 @@ namespace ClipManager
         /// <param name="searchText">The text to filter by</param>
         private void FilterClipMenuItems(string searchText)
         {
-            if (currentClipMenu == null || string.IsNullOrEmpty(searchText))
+            if (leftMenu == null || string.IsNullOrEmpty(searchText))
             {
                 // Show all items if search is empty
-                foreach (ToolStripItem item in currentClipMenu.Items)
+                foreach (ToolStripItem item in leftMenu.Items)
                 {
                     if (item is ToolStripMenuItem)
                     {
@@ -917,7 +931,7 @@ namespace ClipManager
             // Filter items based on search text
             string lowerSearchText = searchText.ToLower();
             
-            foreach (ToolStripItem item in currentClipMenu.Items)
+            foreach (ToolStripItem item in leftMenu.Items)
             {
                 ToolStripMenuItem menuItem = item as ToolStripMenuItem;
                 if (menuItem != null)
@@ -1285,7 +1299,7 @@ namespace ClipManager
         private void PerformPrimaryPaste()
         {
             // Primary paste shows the clip list at cursor position
-            ShowClipListMenu();
+            ShowLeftMenu();
         }
 
         /// <summary>
@@ -1295,7 +1309,7 @@ namespace ClipManager
         {
             // Secondary paste shows the clip list at cursor position
             // ShowClipListMenu();
-            ShowClipListMenuWithSearch(true);
+            ShowLeftMenuWithSearch(true);
         }
 
         /// <summary>
@@ -1406,7 +1420,7 @@ namespace ClipManager
             }
 
             // If not a valid URL, file, or executable, show the clip list
-            ShowClipListMenu();
+            ShowLeftMenu();
         }
 
         /// <summary>
