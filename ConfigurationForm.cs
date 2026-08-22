@@ -118,7 +118,8 @@ namespace ClipManager
                 UseCaretPosition = currentConfig.UseCaretPosition,
                 PopupScreenCorner = currentConfig.PopupScreenCorner
             };
-            
+
+            this.ShowInTaskbar = false;
             this.configManager = configManager;
             this.clipHistory = clipHistory;
             this.clipSetManager = new ClipSetManager();

@@ -43,6 +43,7 @@ namespace ClipManager
 
             this.clipHistory = clipHistory;
             this.clipboardWriter = clipboardWriter;
+            this.ShowInTaskbar = false;
 
             InitializeComponents();
             LoadAllClips();

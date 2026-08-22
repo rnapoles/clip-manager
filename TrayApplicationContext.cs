@@ -4,8 +4,9 @@ using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
 using System.Runtime.InteropServices;
-using System.Threading;
+//using System.Threading;
 using ClipManager.Models;
+using System.Diagnostics;
 
 namespace ClipManager
 {
@@ -17,48 +18,7 @@ namespace ClipManager
     {
         //private MainForm mainForm;
         
-        // 1. Define Win32 Constants
-        private const int SW_RESTORE = 9;
-        private const int GWL_EXSTYLE = -20;
-        private const int SW_HIDE = 0;
-        private const int SW_SHOW = 5;
-        private const uint WS_EX_TOOLWINDOW = 0x00000080;
-        private const uint WS_EX_APPWINDOW = 0x00040000;
-        private const uint WS_EX_NOACTIVATE = 0x08000000;
-        private const uint WM_PASTE = 0x0302;
-      
-        // 2. Import Win32 API Functions
 
-        // Win32 API imports for forcing focus
-        [DllImport("user32.dll")]
-        private static extern bool SetForegroundWindow(IntPtr hWnd);
-        
-        [DllImport("user32.dll")]
-        private static extern IntPtr GetForegroundWindow();
-        
-        [DllImport("user32.dll")]
-        private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
-        
-        [DllImport("user32.dll")]
-        private static extern uint GetWindowThreadProcessId(IntPtr hWnd, IntPtr ProcessId);
-        
-        [DllImport("kernel32.dll")]
-        private static extern uint GetCurrentThreadId();
-
-        [DllImport("user32.dll")]
-        public static extern IntPtr SetActiveWindow(IntPtr hWnd);
-
-        [DllImport("User32.DLL")]
-        private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
-
-        [DllImport("user32.dll", SetLastError = true)]
-        private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
-
-        [DllImport("user32.dll")]
-        private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
-
-        [DllImport("user32.dll", CharSet = CharSet.Auto)]
-        private static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
 
         private NotifyIcon trayIcon;
         private ContextMenuStripEx trayMenu;
@@ -71,11 +31,11 @@ namespace ClipManager
         private ClipboardWriter clipboardWriter;
         private ClipSetManager clipSetManager;
         private HistoryManager historyManager;
-        private System.Windows.Forms.Timer menuCloseTimer;
+        private Timer menuCloseTimer;
         private SearchForm searchForm;
         private AddFixedItemDialog addFixedItemDialog;
         private ManageFixedItemsDialog manageFixedItemsDialog;
-        private Control menuOwner; // Hidden control to own context menus
+        //private Control menuOwner; // Hidden control to own context menus
 
         public TrayApplicationContext()
         {
@@ -146,8 +106,8 @@ namespace ClipManager
         {
             // Create a hidden control to own the context menus
             // This prevents the MainForm from appearing in the taskbar
-            menuOwner = new Control();
-            menuOwner.Visible = false;
+            //menuOwner = new Control();
+            //menuOwner.Visible = false;
             //this.Controls.Add(menuOwner);
             
             // Create the tray icon
@@ -167,7 +127,7 @@ namespace ClipManager
             trayMenu.AutoClose = true;
             
             // Add opened/closed event handlers to manage timer
-            //trayMenu.Opening += (s, e) => EnsureHiddenFromTaskbar(); // Reapply styles before showing
+            trayMenu.Opening += (s, e) => EnsureHiddenFromTaskbar(); // Reapply styles before showing
             trayMenu.Opened += (s, e) => StartMenuCloseMonitoring();
             trayMenu.Closed += (s, e) => StopMenuCloseMonitoring();
             
@@ -177,18 +137,22 @@ namespace ClipManager
             menuCloseTimer.Tick += MenuCloseTimer_Tick;
             
             // Ensure the window style is set correctly after handle creation
-            //EnsureHiddenFromTaskbar();
+            EnsureHiddenFromTaskbar();
         }
 
         /// <summary>
         /// Ensures the window is hidden from taskbar using Win32 API
         /// </summary>
-        /*private void EnsureHiddenFromTaskbar()
+        private void EnsureHiddenFromTaskbar()
         {
-            if (this.IsHandleCreated)
+        	
+        	Debug.WriteLine("==EnsureHiddenFromTaskbar==");
+        	/*
+        	IntPtr hWnd = ProcessWindowFinder.GetParkingWindowHandle();
+            if (hWnd != IntPtr.Zero)
             {
-                IntPtr hWnd = this.Handle;
                 
+            	Debug.WriteLine("==+==");
                 // Hide the window first
                 ShowWindow(hWnd, SW_HIDE);
                 
@@ -204,8 +168,75 @@ namespace ClipManager
                 // Show the window again (it will remain hidden due to Visible = false)
                 ShowWindow(hWnd, SW_HIDE);
             }
-        }*/
+            //HideFromTaskbar();
+            WinHelper.HideFromTaskBar();
+            */
+        }
+			
+			// Imports the Win32 API to get the process and thread IDs
+			[DllImport("user32.dll", SetLastError = true)]
+			private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+        
+			/// <summary>
+			/// Removes a window from the Windows taskbar by modifying its extended window styles.
+			/// </summary>
+			/*public static void HideFromTaskbar()
+			{
+				
+		        // 1. Initialize the structure
+		        GUITHREADINFO gti = new GUITHREADINFO();
+		        gti.cbSize = Marshal.SizeOf(gti);
+		
+				IntPtr hwnd = GetForegroundWindow(); //
+				uint processId = 0;
+				uint threadId = GetWindowThreadProcessId(hwnd, out processId); //
+		        
+				if (hwnd == IntPtr.Zero)
+				{
+					return;
+				}
+				
+		        // 2. Fetch GUI info for the current foreground thread (0 passes current thread)
+		        // Note: To target external threads, pass the specific thread ID instead of 0
+		        bool r = GetGUIThreadInfo(hwnd, ref gti);
+		        
+		        if (!r)
+		        {
+		        	return;
+		        }
 
+		        IntPtr hWnd = gti.hwndActive;
+			    if (hWnd == IntPtr.Zero)
+			    {
+			        return;
+			    }
+
+			    // 1. Get the current extended window styles
+			    int exStyle = GetWindowLong32(hWnd, GWL_EXSTYLE);
+			    if (exStyle == 0 && Marshal.GetLastWin32Error() != 0)
+			    {
+			        return;
+			    }
+			
+			    // 2. Modify style flags: Remove AppWindow, Add ToolWindow
+			    exStyle &= ~WS_EX_APPWINDOW;
+			    exStyle |= WS_EX_TOOLWINDOW;
+			
+			    // 3. Apply the new window style
+			    int result = SetWindowLong32(hWnd, GWL_EXSTYLE, exStyle);
+			    if (result == 0 && Marshal.GetLastWin32Error() != 0)
+			    {
+			        return;
+			    }
+			
+			    // 4. Force the taskbar to refresh by toggling window visibility
+			    ShowWindow(hWnd, SW_HIDE);
+			    ShowWindow(hWnd, SW_SHOW);
+			    
+			    Debug.WriteLine("==HideFromTaskbar==");
+			
+			}*/
+        
         /// <summary>
         /// <summary>
         /// Starts monitoring for menu close conditions
@@ -247,6 +278,7 @@ namespace ClipManager
                         trayMenu.Close();
                     }
                 }
+                //HideFromTaskbar();
             }
             
             // Check if clip menu is visible
@@ -572,9 +604,25 @@ namespace ClipManager
 
             // Add the Clipboard submenu to the main menu
             trayMenu.Items.Add(clipboardSubmenu);
-            trayMenu.Items.Add(new ToolStripSeparator());
+            //trayMenu.Items.Add(new ToolStripSeparator());
 
             // Add standard menu items
+
+            // Fixed Items submenu
+            ToolStripMenuItem fixedItemsSubmenu = new ToolStripMenuItem("📌 Fixed Items");
+            
+            ToolStripMenuItem addFixedItem = new CustomToolStripMenuItem("Add fixed item");
+            addFixedItem.Click += AddFixedItem_Click;
+            fixedItemsSubmenu.DropDownItems.Add(addFixedItem);
+            
+            ToolStripMenuItem manageFixedItems = new CustomToolStripMenuItem("Manage fixed items");
+            manageFixedItems.Click += ManageFixedItems_Click;
+            fixedItemsSubmenu.DropDownItems.Add(manageFixedItems);
+
+            trayMenu.Items.Add(fixedItemsSubmenu);
+            trayMenu.Items.Add(new ToolStripSeparator());
+            
+            // Other
             ToolStripMenuItem configItem = new ToolStripMenuItem("Configuration");
             configItem.Click += ConfigItem_Click;
             trayMenu.Items.Add(configItem);
@@ -608,17 +656,7 @@ namespace ClipManager
 
             trayMenu.Items.Add(new ToolStripSeparator());
 
-            // Fixed Items submenu
-            ToolStripMenuItem fixedItemsSubmenu = new ToolStripMenuItem("📌 Fixed Items");
             
-            ToolStripMenuItem addFixedItem = new CustomToolStripMenuItem("Add fixed item");
-            addFixedItem.Click += AddFixedItem_Click;
-            fixedItemsSubmenu.DropDownItems.Add(addFixedItem);
-            
-            ToolStripMenuItem manageFixedItems = new CustomToolStripMenuItem("Manage fixed items");
-            manageFixedItems.Click += ManageFixedItems_Click;
-            fixedItemsSubmenu.DropDownItems.Add(manageFixedItems);
-
             //trayMenu.Items.Add(addFixedItem);
             //trayMenu.Items.Add(manageFixedItems);
 
@@ -633,16 +671,13 @@ namespace ClipManager
                     string label = !string.IsNullOrEmpty(fixedClip.DisplayLabel)
                         ? fixedClip.DisplayLabel
                         : fixedClip.GetPreview();
-                    ToolStripMenuItem fixedMenuItem = new ToolStripMenuItem(label);
+                    ToolStripMenuItem fixedMenuItem = new CustomToolStripMenuItem(label);
                     fixedMenuItem.Name = "fixedItem" + i;
                     ClipItem capturedFixed = fixedClip;
-                    fixedMenuItem.Click += (s, e) => OnClipSelected(capturedFixed);
+                    fixedMenuItem.Click += (s, e) => Clipboard.SetText(fixedClip.TextContent, TextDataFormat.UnicodeText);
                     fixedItemsSubmenu.DropDownItems.Add(fixedMenuItem);
                 }
             }
-
-            trayMenu.Items.Add(fixedItemsSubmenu);
-            trayMenu.Items.Add(new ToolStripSeparator());
 
             ToolStripMenuItem exitItem = new ToolStripMenuItem("Exit");
             exitItem.Click += ExitItem_Click;
@@ -651,7 +686,8 @@ namespace ClipManager
             // Show the menu at calculated position
             Point menuPosition = CalculatePopupPosition(trayMenu.Size);
             // Show menu relative to the hidden control to prevent form from appearing in taskbar
-            trayMenu.Show(menuOwner, menuOwner.PointToClient(menuPosition));
+            //trayMenu.Show(menuOwner, menuOwner.PointToClient(menuPosition));
+            trayMenu.Show(menuPosition);
         }
 
         /// <summary>
@@ -682,7 +718,7 @@ namespace ClipManager
             currentClipMenu.AutoClose = true;
             
             // Add opened/closed event handlers to manage timer
-            //currentClipMenu.Opening += (s, e) => EnsureHiddenFromTaskbar(); // Reapply styles before showing
+            currentClipMenu.Opening += (s, e) => EnsureHiddenFromTaskbar(); // Reapply styles before showing
             currentClipMenu.Opened += (s, e) => StartMenuCloseMonitoring();
             currentClipMenu.Closed += (s, e) => StopMenuCloseMonitoring();
 
@@ -763,7 +799,8 @@ namespace ClipManager
             // Show the menu at calculated position
             Point menuPosition = CalculatePopupPosition(currentClipMenu.Size);
             // Show menu relative to the hidden control to prevent form from appearing in taskbar
-            currentClipMenu.Show(menuOwner, menuOwner.PointToClient(menuPosition));
+            //currentClipMenu.Show(menuOwner, menuOwner.PointToClient(menuPosition));
+            currentClipMenu.Show(menuPosition);
 
             // Focus the search box if it was added
             if (searchBox != null)
@@ -783,7 +820,7 @@ namespace ClipManager
                 currentClipMenu.BeginInvoke(new Action(() =>
                 {
                     // Force the menu window to foreground first
-                    ForceControlFocus(capturedSearchBox);
+                    WinHelper.ForceControlFocus(capturedSearchBox);
                     
                     capturedSearchBox.Select();
                     capturedSearchBox.Focus();
@@ -796,55 +833,7 @@ namespace ClipManager
                     }
                 }));
             } else {
-              ForceControlFocus(currentClipMenu);
-            }
-        }
-
-        /// <summary>
-        /// Forces focus to a control using Win32 API
-        /// </summary>
-        /// <param name="control">The control to focus</param>
-        private void ForceControlFocus(Control control)
-        {
-            try
-            {
-                // Get the handle of the control's top-level parent (the menu)
-                IntPtr menuHandle = control.TopLevelControl != null ? 
-                    control.TopLevelControl.Handle : control.Handle;
-                
-                // Get current foreground window
-                IntPtr foregroundWindow = GetForegroundWindow();
-                
-                if (foregroundWindow != menuHandle)
-                {
-                    // Get thread IDs
-                    uint foregroundThreadId = GetWindowThreadProcessId(foregroundWindow, IntPtr.Zero);
-                    uint currentThreadId = GetCurrentThreadId();
-                    
-                    // Attach input threads
-                    if (foregroundThreadId != currentThreadId)
-                    {
-                        AttachThreadInput(currentThreadId, foregroundThreadId, true);
-                        SetForegroundWindow(menuHandle);
-                        AttachThreadInput(currentThreadId, foregroundThreadId, false);
-                    }
-                    else
-                    {
-                        SetForegroundWindow(menuHandle);
-                    }
-                }
-                
-                if(control is Form){
-                    ShowWindow(control.Handle, SW_RESTORE);
-                }
-                
-                // Now focus the control
-                control.Focus();
-            }
-            catch
-            {
-                // If Win32 calls fail, just try regular focus
-                control.Focus();
+              WinHelper.ForceControlFocus(currentClipMenu);
             }
         }
 
@@ -1197,7 +1186,7 @@ namespace ClipManager
                 if (success && hotkeyManager.TargetWindowHandle != IntPtr.Zero)
                 {
                     // Send WM_PASTE message to the target window
-                    SendMessage(hotkeyManager.TargetWindowHandle, WM_PASTE, IntPtr.Zero, IntPtr.Zero);
+                    WinHelper.SendMessage(hotkeyManager.TargetWindowHandle, WinHelper.WM_PASTE, IntPtr.Zero, IntPtr.Zero);
                     hotkeyManager.ResetTargetWindowHandle(); // Reset after use
                 }
                 else if (!success)
@@ -1229,7 +1218,7 @@ namespace ClipManager
                     // Send WM_PASTE message to the target window if available
                     if (hotkeyManager.TargetWindowHandle != IntPtr.Zero)
                     {
-                        SendMessage(hotkeyManager.TargetWindowHandle, WM_PASTE, IntPtr.Zero, IntPtr.Zero);
+                        WinHelper.SendMessage(hotkeyManager.TargetWindowHandle, WinHelper.WM_PASTE, IntPtr.Zero, IntPtr.Zero);
                         hotkeyManager.ResetTargetWindowHandle(); // Reset after use
                     }
                 }
@@ -1271,12 +1260,13 @@ namespace ClipManager
               //this.FormClosing += SearchFormOnClosing;              
             } 
 
+            searchForm.ShowInTaskbar = false;
             searchForm.Show();
             searchForm.TopMost = true;
             searchForm.BringToFront();
             searchForm.Activate();
             //SetActiveWindow(searchForm.Handle);
-            ForceControlFocus(searchForm);
+            WinHelper.ForceControlFocus(searchForm);
 
         }
 
@@ -1810,14 +1800,14 @@ namespace ClipManager
             if (result == DialogResult.OK)
             {
                 // Load the clip set
-                List<ClipItem> loadedClips = clipSetManager.LoadClipSet(openDialog.FileName);
-
-                if (loadedClips != null)
+                ClipSet clipSet = clipSetManager.LoadClipSet(openDialog.FileName);
+				
+                if (clipSet != null)
                 {
                     // Replace current history with loaded clips
                     clipHistory.Clear();
                     
-                    foreach (var clip in loadedClips)
+                    foreach (var clip in clipSet.Clips)
                     {
                         clipHistory.AddClip(clip);
                     }

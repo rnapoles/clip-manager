@@ -39,7 +39,7 @@ namespace ClipManager
         /// <param name="filePath">Full path where the clip set should be saved</param>
         /// <param name="clips">List of clip items to save</param>
         /// <returns>True if save was successful, false otherwise</returns>
-        public bool SaveClipSet(string filePath, List<ClipItem> clips)
+        public bool SaveClipSet(string filePath, List<ClipItem> clips, List<ClipItem> fixedClips = null)
         {
             try
             {
@@ -63,7 +63,7 @@ namespace ClipManager
 
                 // Create clip set with name from filename
                 string fileName = Path.GetFileNameWithoutExtension(filePath);
-                ClipSet clipSet = new ClipSet(fileName, clips);
+                ClipSet clipSet = new ClipSet(fileName, clips, fixedClips);
 
                 // Serialize and write the clip set file
                 XmlSerializer serializer = new XmlSerializer(typeof(ClipSet));
@@ -101,11 +101,11 @@ namespace ClipManager
         }
 
         /// <summary>
-        /// Loads a collection of clip items from a file
+        /// Loads a clip set from a file
         /// </summary>
         /// <param name="filePath">Full path to the clip set file</param>
-        /// <returns>List of clip items, or null if load failed</returns>
-        public List<ClipItem> LoadClipSet(string filePath)
+        /// <returns>The loaded ClipSet, or null if load failed</returns>
+        public ClipSet LoadClipSet(string filePath)
         {
             try
             {
@@ -127,14 +127,24 @@ namespace ClipManager
                 using (FileStream stream = new FileStream(filePath, FileMode.Open, FileAccess.Read))
                 {
                     ClipSet clipSet = (ClipSet)serializer.Deserialize(stream);
-                    
-                    if (clipSet == null || clipSet.Clips == null)
+
+                    if (clipSet == null)
                     {
                         messenger.Warn("Invalid clip set file: File contains no data");
                         return null;
                     }
 
-                    return clipSet.Clips;
+                    // Ensure collections are never null
+                    if (clipSet.Clips == null)
+                    {
+                        clipSet.Clips = new List<ClipItem>();
+                    }
+                    if (clipSet.FixedClips == null)
+                    {
+                        clipSet.FixedClips = new List<ClipItem>();
+                    }
+
+                    return clipSet;
                 }
             }
             catch (ArgumentException ex)

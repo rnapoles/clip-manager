@@ -87,25 +87,45 @@ namespace ClipManager
                     return false;
                 }
                 
-                List<ClipItem> loadedClips = clipSetManager.LoadClipSet(historyPath);
+                ClipSet clipSet = clipSetManager.LoadClipSet(historyPath);
                 
-                if (loadedClips != null && loadedClips.Count > 0)
+                if (clipSet == null)
                 {
-                    // Clips are saved in reverse chronological order (most recent first)
-                    // We need to add them in reverse order so they end up in the correct order
-                    for (int i = loadedClips.Count - 1; i >= 0; i--)
+                    return false;
+                }
+
+                bool loaded = false;
+
+                // Restore rolling history
+                // Clips are saved in reverse chronological order (most recent first)
+                // We need to add them in reverse order so they end up in the correct order
+                if (clipSet.Clips != null && clipSet.Clips.Count > 0)
+                {
+                    for (int i = clipSet.Clips.Count - 1; i >= 0; i--)
                     {
-                        clipHistory.AddClip(loadedClips[i]);
+                        clipHistory.AddClip(clipSet.Clips[i]);
                     }
-                    
+                    loaded = true;
+                }
+
+                // Restore fixed clips
+                if (clipSet.FixedClips != null && clipSet.FixedClips.Count > 0)
+                {
+                    foreach (ClipItem fixedClip in clipSet.FixedClips)
+                    {
+                        clipHistory.AddFixedClip(fixedClip);
+                    }
+                    loaded = true;
+                }
+
+                if (loaded)
+                {
                     // Reset the auto-save counter since we just loaded
                     clipHistory.ResetAutoSaveCounter();
-                    
-                    //messenger.Info(string.Format("Loaded {0} clips from history", loadedClips.Count));
-                    return true;
+                    //messenger.Info(string.Format("Loaded {0} clips from history", clipSet.Clips.Count));
                 }
                 
-                return false;
+                return loaded;
             }
             catch (Exception ex)
             {
@@ -146,6 +166,7 @@ namespace ClipManager
                 }
                 
                 var clips = clipHistory.GetClips();
+                var fixedClips = clipHistory.GetFixedClips();
                 
                 // Apply bitmap purging if enabled
                 if (config.PurgeBitmapsBetweenSessions)
@@ -153,7 +174,7 @@ namespace ClipManager
                     clips = PurgeBitmaps(clips);
                 }
                 
-                bool success = clipSetManager.SaveClipSet(historyPath, clips);
+                bool success = clipSetManager.SaveClipSet(historyPath, clips, fixedClips);
                 
                 if (success)
                 {

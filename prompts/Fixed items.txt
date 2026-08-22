@@ -1,0 +1,102 @@
+@MainForm.cs
+@ClipHistory
+
+Add a new ToolStripMenuItem to trayMenu in MainForm
+`private void BuildAndShowContextMenu()` lines 505:611
+
+```yaml
+label: Fixed items
+name: AddFixedItems
+class: ToolStripMenuItem
+subItems:
+  - label: Add fixed item
+    name: AddFixedItem
+    onClick: Open AddFixedItemsDialog
+    class: ToolStripMenuItem
+  - label: Add fixed item
+    name: AddFixedItem
+    onClick: Open ManageFixedItemsDialog
+    class: ToolStripMenuItem
+  - label: item from clipHistory.GetFixedClips()
+    name: ${fixedItem} + entry.index
+    onClick: copy current value entry to clipboard
+    class: ToolStripMenuItem
+---
+parentClass: CustomInputDialog 
+label: Fixed items
+name: AddFixedItemsDialog
+controls:
+  - label: Display label
+    name: InputDisplayLabel
+    class: TextBox 
+  - label: value
+    name:  InputValue
+    class: TextBox
+  - label: value
+    name: AddFixedItemButton
+    class: Button
+    onClick: call clipHistory.AddFixedClip
+  - label: Close
+    name: HideDialogButton
+    class: Button
+    enabled: if InputDisplayLabel and InputValue has values
+---
+parentClass: CustomInputDialog 
+label: Manage fixed items
+name: ManageFixedItemsDialog
+controls:
+  - label: Fixed clips
+    name: FixedClipList
+    class: ListBox 
+    data: clipHistory.GetFixedClips()
+    onDoubleClick: call clipHistory.GetFixedClip
+  - label: Display label
+    name: InputDisplayLabel
+    class: TextBox 
+  - label: value
+    name:  InputValue
+    class: TextBox
+  - label: Add item or Update Item
+    name: AddFixedItemButton
+    class: Button
+    onClick: call clipHistory.AddFixedClip or clipHistory.UpdateFixedClipText and update FixedClipList
+  - label: value
+    name: RemoveFixedItemButton
+    class: Button
+    onClick: call clipHistory.RemoveFixedClip
+    enabled: if FixedClipList has a selected item
+  - label: Close
+    name: HideDialogButton
+    class: Button
+```
+
+update ClipHistory class:
+
+```
+private readonly List<ClipItem> _fixedClips;
+public void AddFixedClip(ClipItem item); // Avoid duplicates items
+public List<ClipItem> GetFixedClips();
+public ClipItem GetFixedClip(int index)
+public void ClearFixedClips();
+public int CountFixedClips {get};
+public bool RemoveFixedClip(ClipItem clip)
+public bool UpdateFixedClipText(ClipItem clip, string newTextContent)
+public bool HasFixedClips()
+```
+
+use the properties ClipItem.TextContent, ClipItem.DisplayLabel;
+
+@HistoryManager
+@ClipSetManager
+
+Update HistoryManager to use ClipHistory.GetFixedClips()
+in 
+- SaveHistory 122:175
+- LoadHistory 68:115
+
+Update ClipSetManager 
+- SaveClipSet lines 42:101
+- LoadClipSet lines 108:171
+
+\MainForm.cs(1825,46) : Error CS0029: Cannot implicitly convert type 'ClipManager.Models.ClipSet' to 'System.Collections.Generic.List<ClipManager.Models.ClipItem>'
+TrayApplicationContext.cs(1813,46) : Error CS0029: Cannot implicitly convert type 'ClipManager.Models.ClipSet' to 'System.Collections.Generic.List<ClipManager.Models.ClipItem>'

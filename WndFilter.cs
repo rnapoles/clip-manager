@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Windows.Forms;
@@ -11,17 +12,12 @@ namespace ClipManager
     // 1. Create a class that implements IMessageFilter
     public class WndFilter : IMessageFilter
     {
-        // Windows Message code for Left Button Down
-        private const int WM_LBUTTONDOWN = 0x0201;
-        
-	    // Import the GetClassName function from user32.dll
-	    [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
-	    private static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
         
         public bool PreFilterMessage(ref Message m)
         {
+        	
             // 2. Intercept the specific message
-            if (m.Msg == WM_LBUTTONDOWN)
+            if (m.Msg == WinHelper.WM_LBUTTONDOWN)
             {
             	
             	Debug.WriteLine(String.Format("Global Click Detected! Target Handle: {0}", m.HWnd));
@@ -65,8 +61,8 @@ namespace ClipManager
                 	CustomToolStripMenuItem entry = (CustomToolStripMenuItem) clickedItem;
                     //Console.WriteLine($"Intercepted Menu Item Click: {menuItem.Text}");
                     if(!entry.IsClicked){
+						Debug.WriteLine(String.Format("{0} {1} {2}", entry.Name ,entry.Text , entry.IsClicked));
                     	entry.PerformClick();
-						Debug.WriteLine(String.Format("{0} {1}", entry.Text , entry.IsClicked));
                     	entry.IsClicked = false;
                     }
                     // Note: Return true if you want to swallow/block the click action entirely.
@@ -74,9 +70,11 @@ namespace ClipManager
 	            
                 // Return true to swallow/block the message
                 // Return false to let the message pass through to the control
-                return false; 
+                //return false; 
             }
 
+            this.FindWindows();
+            
             // Let all other messages pass through
             return false;
         }
@@ -87,10 +85,31 @@ namespace ClipManager
 	        StringBuilder classNameBuffer = new StringBuilder(256);
 	
 	        // Call the native Win32 API
-	        int result = GetClassName(hwnd, classNameBuffer, classNameBuffer.Capacity);
+	        int result =  WinHelper.GetClassName(hwnd, classNameBuffer, classNameBuffer.Capacity);
 	
 	        // Return the string on success, or null on failure
 	        return result > 0 ? classNameBuffer.ToString() : null;
 	    }
+	    
+		private void FindWindows()
+		{
+		    List<ProcessWindowFinder.WindowInfo> appWindows = ProcessWindowFinder.GetCurrentProcessWindows();
+		
+		    if (appWindows.Count == 0)
+		    {
+		        //MessageBox.Show("No active user interface windows are running.", "Process Check");
+		        //Debug.WriteLine("No active user interface windows are running.");
+		        return;
+		    }
+		
+		    var sb = new System.Text.StringBuilder("Active Application Windows:\n");
+		    foreach (var win in appWindows)
+		    {
+		    	sb.AppendLine(String.Format("- {0} (HWND: {1})", win.Title, win.Handle));
+		    }
+
+		    //MessageBox.Show(sb.ToString(), "Process Tracker");
+		    Debug.WriteLine(String.Format("{0}",sb.ToString()));
+		}
     }
 }

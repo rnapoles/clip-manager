@@ -89,6 +89,7 @@ namespace ClipManager
 
                 // Return the screen coordinates
                 position = new Point(caretPoint.x, caretPoint.y);
+                
                 return true;
             }
             catch (Exception)

@@ -24,7 +24,7 @@ namespace ClipManager
         private const uint WS_EX_APPWINDOW = 0x00040000;
         private const uint WS_EX_NOACTIVATE = 0x08000000;
         private const uint WM_PASTE = 0x0302;
-      
+
         // 2. Import Win32 API Functions
 
         // Win32 API imports for forcing focus
@@ -1822,14 +1822,14 @@ namespace ClipManager
             if (result == DialogResult.OK)
             {
                 // Load the clip set
-                List<ClipItem> loadedClips = clipSetManager.LoadClipSet(openDialog.FileName);
-
-                if (loadedClips != null)
+                ClipSet clipSet = clipSetManager.LoadClipSet(openDialog.FileName);
+				
+                if (clipSet != null)
                 {
                     // Replace current history with loaded clips
                     clipHistory.Clear();
                     
-                    foreach (var clip in loadedClips)
+                    foreach (var clip in clipSet.Clips)
                     {
                         clipHistory.AddClip(clip);
                     }

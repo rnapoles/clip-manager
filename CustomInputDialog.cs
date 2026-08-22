@@ -13,6 +13,7 @@ namespace ClipManager
         private const int GWL_EXSTYLE  = -20;
         private const uint WS_EX_TOOLWINDOW = 0x00000080;
         private const uint WS_EX_APPWINDOW  = 0x00040000;
+        private const uint WS_EX_NOACTIVATE = 0x08000000;
 
         [DllImport("user32.dll", SetLastError = true)]
         private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
@@ -37,8 +38,11 @@ namespace ClipManager
             get
             {
                 CreateParams cp = base.CreateParams;
-                cp.ExStyle |=  (int)WS_EX_TOOLWINDOW;
+                //cp.ExStyle |=  (int)WS_EX_TOOLWINDOW;
+                //cp.ExStyle &= ~(int)WS_EX_APPWINDOW;
+                cp.ExStyle |= (int)(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE);
                 cp.ExStyle &= ~(int)WS_EX_APPWINDOW;
+                
                 return cp;
             }
         }
