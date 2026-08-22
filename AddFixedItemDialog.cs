@@ -135,13 +135,15 @@ namespace ClipManager
             // Clear fields ready for the next entry
             _inputDisplayLabel.Text = string.Empty;
             _inputValue.Text        = string.Empty;
+            _inputDisplayLabel.Focus();
 
-            MessageBox.Show(
+            /*MessageBox.Show(
                 "Fixed item added successfully.",
                 "Added",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information
-            );
+            );*/
+
         }
     }
 }

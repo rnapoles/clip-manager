@@ -230,6 +230,8 @@ namespace ClipManager
                     );
                     return;
                 }
+                _inputDisplayLabel.Focus();
+
             }
 
             RefreshList();
