@@ -108,6 +108,11 @@ namespace ClipManager.Models
             return "[Bitmap Image]";
         }
 
+        public override string ToString()
+        {
+        	return this.GetPreview();
+        }
+        
         /// <summary>
         /// Checks if the clip content is considered empty
         /// </summary>
