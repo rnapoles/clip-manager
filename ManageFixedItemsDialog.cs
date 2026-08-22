@@ -47,8 +47,8 @@ namespace ClipManager
                 Name     = "FixedClipList",
                 Location = new Point(12, 12),
                 Size     = new Size(376, 140),
-                //DisplayMember = "DisplayLabel",
-                //ValueMember = "TextContent"
+                DisplayMember = "DisplayLabel",
+                ValueMember = "TextContent"
             };
 
             // Edit section
@@ -150,8 +150,8 @@ namespace ClipManager
         private void RefreshList()
         {
             _fixedClipList.DataSource = null;
-            //_fixedClipList.DisplayMember = "DisplayLabel";
-			//_fixedClipList.ValueMember = "TextContent";
+            _fixedClipList.DisplayMember = "DisplayLabel";
+			_fixedClipList.ValueMember = "TextContent";
             _fixedClipList.DataSource = _clipHistory.GetFixedClips();
             _selectedItem = null;
             UpdateButtonState();
