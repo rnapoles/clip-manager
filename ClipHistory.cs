@@ -12,6 +12,7 @@ namespace ClipManager
     public class ClipHistory
     {
         private readonly List<ClipItem> _clips;
+        private readonly List<ClipItem> _fixedClips;
         private int _maxClipCount;
         private int _changesSinceLastSave;
 
@@ -38,6 +39,7 @@ namespace ClipManager
 
             _maxClipCount = maxClipCount;
             _clips = new List<ClipItem>();
+            _fixedClips = new List<ClipItem>();
             _changesSinceLastSave = 0;
         }
 
@@ -664,6 +666,142 @@ namespace ClipManager
             }
             
             return removedCount;
+        }
+
+        // ─── Fixed Clips API ───────────────────────────────────────────
+
+        /// <summary>
+        /// Gets the number of fixed clips
+        /// </summary>
+        public int CountFixedClips
+        {
+            get { return _fixedClips.Count; }
+        }
+
+        /// <summary>
+        /// Returns true if there is at least one fixed clip
+        /// </summary>
+        public bool HasFixedClips()
+        {
+            return _fixedClips.Count > 0;
+        }
+
+        /// <summary>
+        /// Adds a fixed clip, deduplicating by TextContent (case-sensitive)
+        /// </summary>
+        /// <param name="item">The clip item to pin</param>
+        /// <returns>True if added, false if duplicate was rejected</returns>
+        public bool AddFixedClip(ClipItem item)
+        {
+            if (item == null)
+            {
+                throw new ArgumentNullException("item");
+            }
+
+            // Reject duplicate TextContent
+            foreach (ClipItem existing in _fixedClips)
+            {
+                if (string.Equals(existing.TextContent, item.TextContent, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+            }
+
+            _fixedClips.Add(item);
+            return true;
+        }
+
+        /// <summary>
+        /// Returns a copy of all fixed clips in insertion order
+        /// </summary>
+        public List<ClipItem> GetFixedClips()
+        {
+            return new List<ClipItem>(_fixedClips);
+        }
+
+        /// <summary>
+        /// Returns a fixed clip by 0-based index
+        /// </summary>
+        public ClipItem GetFixedClip(int index)
+        {
+            if (index < 0 || index >= _fixedClips.Count)
+            {
+                throw new ArgumentOutOfRangeException("index", "Index is out of range");
+            }
+            return _fixedClips[index];
+        }
+
+        /// <summary>
+        /// Removes a fixed clip by reference-equality or TextContent match
+        /// </summary>
+        /// <returns>True if removed, false if not found</returns>
+        public bool RemoveFixedClip(ClipItem item)
+        {
+            if (item == null)
+            {
+                return false;
+            }
+
+            // Try reference equality first
+            if (_fixedClips.Remove(item))
+            {
+                return true;
+            }
+
+            // Fall back to TextContent match
+            for (int i = 0; i < _fixedClips.Count; i++)
+            {
+                if (string.Equals(_fixedClips[i].TextContent, item.TextContent, StringComparison.Ordinal))
+                {
+                    _fixedClips.RemoveAt(i);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Updates the TextContent of a fixed clip
+        /// </summary>
+        /// <returns>True if found and updated, false otherwise</returns>
+        public bool UpdateFixedClipText(ClipItem item, string newTextContent)
+        {
+            if (item == null)
+            {
+                return false;
+            }
+
+            // Locate by reference
+            int index = _fixedClips.IndexOf(item);
+            if (index < 0)
+            {
+                // Fall back to TextContent match
+                for (int i = 0; i < _fixedClips.Count; i++)
+                {
+                    if (string.Equals(_fixedClips[i].TextContent, item.TextContent, StringComparison.Ordinal))
+                    {
+                        index = i;
+                        break;
+                    }
+                }
+            }
+
+            if (index < 0)
+            {
+                return false;
+            }
+
+            _fixedClips[index].TextContent = newTextContent;
+            return true;
+        }
+
+        /// <summary>
+        /// Clears all fixed clips
+        /// </summary>
+        public void ClearFixedClips()
+        {
+            _fixedClips.Clear();
         }
     }
 }

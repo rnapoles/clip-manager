@@ -1,5 +1,6 @@
 @echo off
 REM Build script for ClipManager using .NET Framework 4.0 compiler
+:: C:\Windows\Microsoft.NET\Framework\v4.0.30319\msbuild.exe ClipManager.sln
 
 set CSC_PATH=C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe
 
@@ -20,6 +21,7 @@ REM Compile all C# files
     /reference:System.Drawing.dll ^
     /reference:System.Xml.dll ^
     Properties\AssemblyInfo.cs ^
+    AddFixedItemDialog.cs ^
     CaretPositionDetector.cs ^
     ClipboardMonitor.cs ^
     ClipboardWriter.cs ^
@@ -28,6 +30,7 @@ REM Compile all C# files
     ClipSetManager.cs ^
     ConfigurationForm.cs ^
     ConfigurationManager.cs ^
+    CustomInputDialog.cs ^
     HiddenContextMenuStrip.cs ^
     HistoryManager.cs ^
     HotkeyInputControl.cs ^
@@ -37,6 +40,7 @@ REM Compile all C# files
     IMessenger.cs ^
     Logger.cs ^
     MainForm.cs ^
+    ManageFixedItemsDialog.cs ^
     MessengerFactory.cs ^
     MessengerUI.cs ^
     SearchForm.cs ^

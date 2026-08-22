@@ -10,6 +10,7 @@ namespace ClipManager.Models
         public Guid Id { get; set; }
         public ClipContentType ContentType { get; set; }
         public string TextContent { get; set; }
+        public string DisplayLabel { get; set; }
         public byte[] BitmapContent { get; set; }
         public string[] FileListContent { get; set; }
         public DateTime Timestamp { get; set; }
@@ -18,6 +19,7 @@ namespace ClipManager.Models
         {
             Id = Guid.NewGuid();
             Timestamp = DateTime.Now;
+            ContentType = ClipContentType.Text;
         }
 
         /// <summary>

@@ -72,6 +72,8 @@ namespace ClipManager
         private HistoryManager historyManager;
         private System.Windows.Forms.Timer menuCloseTimer;
         private SearchForm searchForm;
+        private AddFixedItemDialog addFixedItemDialog;
+        private ManageFixedItemsDialog manageFixedItemsDialog;
         private Control menuOwner; // Hidden control to own context menus
 
         public MainForm()
@@ -597,6 +599,43 @@ namespace ClipManager
             clearEmptyEntriesItem.Enabled = clipHistory.HasEmptyClips();
             trayMenu.Items.Add(clearEmptyEntriesItem);
 
+            trayMenu.Items.Add(new ToolStripSeparator());
+
+            // Fixed Items submenu
+            ToolStripMenuItem fixedItemsSubmenu = new ToolStripMenuItem("📌 Fixed Items");
+            
+            ToolStripMenuItem addFixedItem = new ToolStripMenuItem("Add fixed item");
+            addFixedItem.Click += AddFixedItem_Click;
+            fixedItemsSubmenu.DropDownItems.Add(addFixedItem);
+            
+            ToolStripMenuItem manageFixedItems = new ToolStripMenuItem("Manage fixed items");
+            manageFixedItems.Click += ManageFixedItems_Click;
+            fixedItemsSubmenu.DropDownItems.Add(manageFixedItems);
+
+            //trayMenu.Items.Add(addFixedItem);
+            //trayMenu.Items.Add(manageFixedItems);
+
+
+            // Add individual fixed clips
+            var fixedClips = clipHistory.GetFixedClips();
+            if (fixedClips.Count > 0)
+            {
+                fixedItemsSubmenu.DropDownItems.Add(new ToolStripSeparator());
+                for (int i = 0; i < fixedClips.Count; i++)
+                {
+                    ClipItem fixedClip = fixedClips[i];
+                    string label = !string.IsNullOrEmpty(fixedClip.DisplayLabel)
+                        ? fixedClip.DisplayLabel
+                        : fixedClip.GetPreview();
+                    ToolStripMenuItem fixedMenuItem = new ToolStripMenuItem(label);
+                    fixedMenuItem.Name = "fixedItem" + i;
+                    ClipItem capturedFixed = fixedClip;
+                    fixedMenuItem.Click += (s, e) => OnClipSelected(capturedFixed);
+                    fixedItemsSubmenu.DropDownItems.Add(fixedMenuItem);
+                }
+            }
+
+            trayMenu.Items.Add(fixedItemsSubmenu);
             trayMenu.Items.Add(new ToolStripSeparator());
 
             ToolStripMenuItem exitItem = new ToolStripMenuItem("Exit");
@@ -1645,6 +1684,52 @@ namespace ClipManager
                 // Exit ClipX was clicked - close the application
                 this.Close();
             }
+        }
+
+        /// <summary>
+        /// Handles manage menu item click
+        /// </summary>
+        private void AddFixedItem_Click(object sender, EventArgs e)
+        {
+
+              MessageBox.Show(
+                  "1",
+                  "ClipManager",
+                  MessageBoxButtons.OK,
+                  MessageBoxIcon.Information
+              );
+
+              /*
+              if (addFixedItemDialog == null){
+                    addFixedItemDialog = new AddFixedItemDialog(clipHistory);
+              }
+
+              addFixedItemDialog.Show();
+              addFixedItemDialog.BringToFront();
+              */
+        }
+
+        /// <summary>
+        /// Handles manage menu item click
+        /// </summary>
+        private void ManageFixedItems_Click(object sender, EventArgs e)
+        {
+          
+              MessageBox.Show(
+                  "2",
+                  "ClipManager",
+                  MessageBoxButtons.OK,
+                  MessageBoxIcon.Information
+              );
+
+              /*
+              if (manageFixedItemsDialog == null){
+                    manageFixedItemsDialog = new ManageFixedItemsDialog(clipHistory);
+              }
+              
+              manageFixedItemsDialog.Show();
+              manageFixedItemsDialog.BringToFront();
+              */
         }
 
         /// <summary>
