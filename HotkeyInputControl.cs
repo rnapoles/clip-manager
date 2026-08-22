@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
 using ClipManager.Models;
@@ -12,7 +13,12 @@ namespace ClipManager
     {
         private Keys capturedKey;
         private KeyModifiers capturedModifiers;
-
+	
+	    [DllImport("user32.dll")]
+	    private static extern short GetAsyncKeyState(int vKey);
+	
+	    private const int VK_LWIN = 0x5B; // Virtual key code for Left Windows key
+        
         public HotkeyInputControl()
         {
             // Make the control read-only to prevent direct text input
@@ -30,6 +36,7 @@ namespace ClipManager
         /// </summary>
         protected override void OnKeyDown(KeyEventArgs e)
         {
+
             // Prevent the base class from processing the key
             e.SuppressKeyPress = true;
             e.Handled = true;
@@ -46,7 +53,12 @@ namespace ClipManager
                 modifiers |= KeyModifiers.Shift;
             if (e.Alt)
                 modifiers |= KeyModifiers.Alt;
-			if (e.KeyCode == Keys.LWin || e.KeyCode == Keys.RWin)
+            
+            //bool isLeftWin = (Control.ModifierKeys & Keys.LWin) == Keys.LWin;
+            //bool isRightWin = (Control.ModifierKeys & Keys.RWin) == Keys.RWin;
+            bool isLeftWin = (GetAsyncKeyState(VK_LWIN) & 0x8000) != 0;
+            
+			if (isLeftWin)
 			{
 				modifiers |= KeyModifiers.Windows;
 			}
@@ -124,6 +136,7 @@ namespace ClipManager
             }
         }
 
+    
         /// <summary>
         /// Clears the captured hotkey
         /// </summary>

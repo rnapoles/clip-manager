@@ -211,7 +211,7 @@ namespace ClipManager
                         callback.Invoke();
                     }
 
-                    System.Diagnostics.Debug.WriteLine(hotkeys[hotkeyId]);
+                    //System.Diagnostics.Debug.WriteLine(hotkeys[hotkeyId]);
                 }
             }
 
