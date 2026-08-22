@@ -98,5 +98,4 @@ Update ClipSetManager
 - SaveClipSet lines 42:101
 - LoadClipSet lines 108:171
 
-\MainForm.cs(1825,46) : Error CS0029: Cannot implicitly convert type 'ClipManager.Models.ClipSet' to 'System.Collections.Generic.List<ClipManager.Models.ClipItem>'
 TrayApplicationContext.cs(1813,46) : Error CS0029: Cannot implicitly convert type 'ClipManager.Models.ClipSet' to 'System.Collections.Generic.List<ClipManager.Models.ClipItem>'

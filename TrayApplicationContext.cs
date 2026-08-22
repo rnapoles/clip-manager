@@ -13,75 +13,75 @@ using System.Diagnostics;
 namespace ClipManager
 {
 
-    /// <summary>
-    /// Application context for tray-only application
-    /// </summary>
-    public class TrayApplicationContext : ApplicationContext
-    {
-        //private MainForm mainForm;
-        
-        private NotifyIcon trayIcon;
-        private ContextMenuStripEx rightMenu;
-        private ContextMenuStripEx leftMenu;
-        private ClipboardMonitor clipboardMonitor;
-        private ClipHistory clipHistory;
-        private ConfigurationManager configManager;
-        private Configuration config;
-        private HotkeyManager hotkeyManager;
-        private ClipboardWriter clipboardWriter;
-        private ClipSetManager clipSetManager;
-        private HistoryManager historyManager;
-        private Timer menuCloseTimer;
-        private SearchForm searchForm;
-        private AddFixedItemDialog addFixedItemDialog;
-        private ManageFixedItemsDialog manageFixedItemsDialog;
-        //private Control menuOwner; // Hidden control to own context menus
+	/// <summary>
+	/// Application context for tray-only application
+	/// </summary>
+	public class TrayApplicationContext : ApplicationContext
+	{
+		//private MainForm mainForm;
+		
+		private NotifyIcon trayIcon;
+		private ContextMenuStripEx rightMenu;
+		private ContextMenuStripEx leftMenu;
+		private ClipboardMonitor clipboardMonitor;
+		private ClipHistory clipHistory;
+		private ConfigurationManager configManager;
+		private Configuration config;
+		private HotkeyManager hotkeyManager;
+		private ClipboardWriter clipboardWriter;
+		private ClipSetManager clipSetManager;
+		private HistoryManager historyManager;
+		private Timer menuCloseTimer;
+		private SearchForm searchForm;
+		private AddFixedItemDialog addFixedItemDialog;
+		private ManageFixedItemsDialog manageFixedItemsDialog;
+		//private Control menuOwner; // Hidden control to own context menus
 
-        public TrayApplicationContext()
-        {
-            // Initialize the form as completely hidden - no size, no visibility
-            /*
+		public TrayApplicationContext()
+		{
+			// Initialize the form as completely hidden - no size, no visibility
+			/*
             this.FormBorderStyle = FormBorderStyle.None;
             this.WindowState = FormWindowState.Minimized;
             this.ShowInTaskbar = false;
             this.Visible = false;
             this.Size = new Size(0, 0);
             this.Opacity = 0;
-            */
+			 */
 			
-            //Application.ApplicationExit += OnApplicationExit;
-		        
-            // Handle standard exit, logoff, and standard taskkill
-            AppDomain.CurrentDomain.ProcessExit += new EventHandler(OnApplicationExit);
-	        SystemEvents.SessionEnding += OnSessionEnding;
+			//Application.ApplicationExit += OnApplicationExit;
+			
+			// Handle standard exit, logoff, and standard taskkill
+			AppDomain.CurrentDomain.ProcessExit += new EventHandler(OnApplicationExit);
+			SystemEvents.SessionEnding += OnSessionEnding;
 
-            // Force handle creation with proper window styles before anything else
-            // This ensures WS_EX_TOOLWINDOW is set from the start
-            /*if (!this.IsHandleCreated)
+			// Force handle creation with proper window styles before anything else
+			// This ensures WS_EX_TOOLWINDOW is set from the start
+			/*if (!this.IsHandleCreated)
             {
                 this.CreateHandle();
             }*/
 
-            // Initialize components
-            InitializeComponents();
-            
-            // Load configuration
-            LoadConfiguration();
-            
-            // Initialize clipboard history
-            InitializeClipHistory();
-            
-            // Initialize clipboard monitor
-            InitializeClipboardMonitor();
-            
-            // Initialize hotkeys
-            InitializeHotkeys();
-        }
+			// Initialize components
+			InitializeComponents();
+			
+			// Load configuration
+			LoadConfiguration();
+			
+			// Initialize clipboard history
+			InitializeClipHistory();
+			
+			// Initialize clipboard monitor
+			InitializeClipboardMonitor();
+			
+			// Initialize hotkeys
+			InitializeHotkeys();
+		}
 
-        /// <summary>
-        /// Override CreateParams to set extended window style to prevent taskbar appearance
-        /// </summary>
-        /*protected override CreateParams CreateParams
+		/// <summary>
+		/// Override CreateParams to set extended window style to prevent taskbar appearance
+		/// </summary>
+		/*protected override CreateParams CreateParams
         {
             get
             {
@@ -94,66 +94,66 @@ namespace ClipManager
             }
         }*/
 
-        /// <summary>
-        /// Override SetVisibleCore to prevent the form from ever being shown
-        /// </summary>
-        /*protected override void SetVisibleCore(bool value)
+		/// <summary>
+		/// Override SetVisibleCore to prevent the form from ever being shown
+		/// </summary>
+		/*protected override void SetVisibleCore(bool value)
         {
             // Prevent the form from being shown
             base.SetVisibleCore(false);
         }*/
 
-        /// <summary>
-        /// Initializes the system tray icon and context menu
-        /// </summary>
-        private void InitializeComponents()
-        {
-            // Create a hidden control to own the context menus
-            // This prevents the MainForm from appearing in the taskbar
-            //menuOwner = new Control();
-            //menuOwner.Visible = false;
-            //this.Controls.Add(menuOwner);
-            
-            // Create the tray icon
-            trayIcon = new NotifyIcon();
-            trayIcon.Text = "ClipManager";
-            trayIcon.Icon = CreateTrayIcon();
-            trayIcon.Visible = true;
+		/// <summary>
+		/// Initializes the system tray icon and context menu
+		/// </summary>
+		private void InitializeComponents()
+		{
+			// Create a hidden control to own the context menus
+			// This prevents the MainForm from appearing in the taskbar
+			//menuOwner = new Control();
+			//menuOwner.Visible = false;
+			//this.Controls.Add(menuOwner);
+			
+			// Create the tray icon
+			trayIcon = new NotifyIcon();
+			trayIcon.Text = "ClipManager";
+			trayIcon.Icon = CreateTrayIcon();
+			trayIcon.Visible = true;
 
-            // Wire up event handlers
-            trayIcon.MouseClick += TrayIcon_MouseClick;
+			// Wire up event handlers
+			trayIcon.MouseClick += TrayIcon_MouseClick;
 
-            // Create the context menu (will be rebuilt dynamically)
-            rightMenu = new ContextMenuStripEx();
-            rightMenu.Renderer = new CustomToolStripProfessionalRenderer();
-            trayIcon.ContextMenuStrip = rightMenu;
+			// Create the context menu (will be rebuilt dynamically)
+			rightMenu = new ContextMenuStripEx();
+			//rightMenu.Renderer = new CustomToolStripProfessionalRenderer();
+			trayIcon.ContextMenuStrip = rightMenu;
 
-            // Configure menu to close when clicking outside
-            rightMenu.AutoClose = true;
-            
-            // Add opened/closed event handlers to manage timer
-            rightMenu.Opening += (s, e) => EnsureHiddenFromTaskbar(); // Reapply styles before showing
-            rightMenu.Opened += (s, e) => StartMenuCloseMonitoring();
-            rightMenu.Closed += (s, e) => StopMenuCloseMonitoring();
-            
-            // Create timer for monitoring menu focus
-            menuCloseTimer = new System.Windows.Forms.Timer();
-            menuCloseTimer.Interval = 100; // Check every 100ms
-            menuCloseTimer.Tick += MenuCloseTimer_Tick;
-            
-            // Ensure the window style is set correctly after handle creation
-            EnsureHiddenFromTaskbar();
-        }
+			// Configure menu to close when clicking outside
+			rightMenu.AutoClose = true;
+			
+			// Add opened/closed event handlers to manage timer
+			rightMenu.Opening += (s, e) => EnsureHiddenFromTaskbar(); // Reapply styles before showing
+			rightMenu.Opened += (s, e) => StartMenuCloseMonitoring();
+			rightMenu.Closed += (s, e) => StopMenuCloseMonitoring();
+			
+			// Create timer for monitoring menu focus
+			menuCloseTimer = new System.Windows.Forms.Timer();
+			menuCloseTimer.Interval = 100; // Check every 100ms
+			menuCloseTimer.Tick += MenuCloseTimer_Tick;
+			
+			// Ensure the window style is set correctly after handle creation
+			EnsureHiddenFromTaskbar();
+		}
 
-        /// <summary>
-        /// Ensures the window is hidden from taskbar using Win32 API
-        /// </summary>
-        private void EnsureHiddenFromTaskbar()
-        {
-        	
-        	//Debug.WriteLine("==EnsureHiddenFromTaskbar==");
-        	
-        	/*
+		/// <summary>
+		/// Ensures the window is hidden from taskbar using Win32 API
+		/// </summary>
+		private void EnsureHiddenFromTaskbar()
+		{
+			
+			//Debug.WriteLine("==EnsureHiddenFromTaskbar==");
+			
+			/*
         	IntPtr hWnd = ProcessWindowFinder.GetParkingWindowHandle();
             if (hWnd != IntPtr.Zero)
             {
@@ -176,17 +176,17 @@ namespace ClipManager
             }
             //HideFromTaskbar();
             WinHelper.HideFromTaskBar();
-            */
-        }
-			
-			// Imports the Win32 API to get the process and thread IDs
-			[DllImport("user32.dll", SetLastError = true)]
-			private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
-        
-			/// <summary>
-			/// Removes a window from the Windows taskbar by modifying its extended window styles.
-			/// </summary>
-			/*public static void HideFromTaskbar()
+			 */
+		}
+		
+		// Imports the Win32 API to get the process and thread IDs
+		[DllImport("user32.dll", SetLastError = true)]
+		private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+		
+		/// <summary>
+		/// Removes a window from the Windows taskbar by modifying its extended window styles.
+		/// </summary>
+		/*public static void HideFromTaskbar()
 			{
 				
 		        // 1. Initialize the structure
@@ -242,1023 +242,1023 @@ namespace ClipManager
 			    Debug.WriteLine("==HideFromTaskbar==");
 			
 			}*/
-        
-        /// <summary>
-        /// <summary>
-        /// Starts monitoring for menu close conditions
-        /// </summary>
-        private void StartMenuCloseMonitoring()
-        {
-            menuCloseTimer.Start();
-        }
+		
+		/// <summary>
+		/// <summary>
+		/// Starts monitoring for menu close conditions
+		/// </summary>
+		private void StartMenuCloseMonitoring()
+		{
+			menuCloseTimer.Start();
+		}
 
-        /// <summary>
-        /// Stops monitoring for menu close conditions
-        /// </summary>
-        private void StopMenuCloseMonitoring()
-        {
-            menuCloseTimer.Stop();
-        }
+		/// <summary>
+		/// Stops monitoring for menu close conditions
+		/// </summary>
+		private void StopMenuCloseMonitoring()
+		{
+			menuCloseTimer.Stop();
+		}
 
-        /// <summary>
-        /// Timer tick handler to check if menu should be closed
-        /// </summary>
-        private void MenuCloseTimer_Tick(object sender, EventArgs e)
-        {
-            // Check if tray menu is visible
-            if (rightMenu != null && rightMenu.Visible)
-            {
-                // Get current mouse position
-                Point mousePos = Control.MousePosition;
-                
-                // Get menu bounds
-                Rectangle menuBounds = new Rectangle(rightMenu.Location, rightMenu.Size);
-                
-                // Check if mouse is outside menu and a mouse button is pressed
-                if (!menuBounds.Contains(mousePos))
-                {
-                    // Check if left or right mouse button is pressed
-                    if (Control.MouseButtons == MouseButtons.Left || 
-                        Control.MouseButtons == MouseButtons.Right)
-                    {
-                        rightMenu.Close();
-                    }
-                }
-                //HideFromTaskbar();
-            }
-            
-            // Check if clip menu is visible
-            if (leftMenu != null && leftMenu.Visible)
-            {
-                // Get current mouse position
-                Point mousePos = Control.MousePosition;
-                
-                // Get menu bounds
-                Rectangle menuBounds = new Rectangle(leftMenu.Location, leftMenu.Size);
-                
-                // Check if mouse is outside menu and a mouse button is pressed
-                if (!menuBounds.Contains(mousePos))
-                {
-                    // Check if left or right mouse button is pressed
-                    if (Control.MouseButtons == MouseButtons.Left || 
-                        Control.MouseButtons == MouseButtons.Right)
-                    {
-                        leftMenu.Close();
-                    }
-                }
-            }
-        }
+		/// <summary>
+		/// Timer tick handler to check if menu should be closed
+		/// </summary>
+		private void MenuCloseTimer_Tick(object sender, EventArgs e)
+		{
+			// Check if tray menu is visible
+			if (rightMenu != null && rightMenu.Visible)
+			{
+				// Get current mouse position
+				Point mousePos = Control.MousePosition;
+				
+				// Get menu bounds
+				Rectangle menuBounds = new Rectangle(rightMenu.Location, rightMenu.Size);
+				
+				// Check if mouse is outside menu and a mouse button is pressed
+				if (!menuBounds.Contains(mousePos))
+				{
+					// Check if left or right mouse button is pressed
+					if (Control.MouseButtons == MouseButtons.Left ||
+					    Control.MouseButtons == MouseButtons.Right)
+					{
+						rightMenu.Close();
+					}
+				}
+				//HideFromTaskbar();
+			}
+			
+			// Check if clip menu is visible
+			if (leftMenu != null && leftMenu.Visible)
+			{
+				// Get current mouse position
+				Point mousePos = Control.MousePosition;
+				
+				// Get menu bounds
+				Rectangle menuBounds = new Rectangle(leftMenu.Location, leftMenu.Size);
+				
+				// Check if mouse is outside menu and a mouse button is pressed
+				if (!menuBounds.Contains(mousePos))
+				{
+					// Check if left or right mouse button is pressed
+					if (Control.MouseButtons == MouseButtons.Left ||
+					    Control.MouseButtons == MouseButtons.Right)
+					{
+						leftMenu.Close();
+					}
+				}
+			}
+		}
 
-        /// <summary>
-        /// Creates a simple icon for the system tray
-        /// </summary>
-        private Icon CreateTrayIcon()
-        {
-            // Create a simple 16x16 icon with a clipboard symbol
-            Bitmap bitmap = new Bitmap(16, 16);
-            using (Graphics g = Graphics.FromImage(bitmap))
-            {
-                g.Clear(Color.Transparent);
-                
-                // Draw a simple clipboard representation
-                using (Pen pen = new Pen(Color.White, 2))
-                {
-                    // Clipboard body
-                    g.DrawRectangle(pen, 3, 4, 10, 11);
-                    // Clipboard clip
-                    g.DrawRectangle(pen, 6, 2, 4, 3);
-                }
-            }
+		/// <summary>
+		/// Creates a simple icon for the system tray
+		/// </summary>
+		private Icon CreateTrayIcon()
+		{
+			// Create a simple 16x16 icon with a clipboard symbol
+			Bitmap bitmap = new Bitmap(16, 16);
+			using (Graphics g = Graphics.FromImage(bitmap))
+			{
+				g.Clear(Color.Transparent);
+				
+				// Draw a simple clipboard representation
+				using (Pen pen = new Pen(Color.White, 2))
+				{
+					// Clipboard body
+					g.DrawRectangle(pen, 3, 4, 10, 11);
+					// Clipboard clip
+					g.DrawRectangle(pen, 6, 2, 4, 3);
+				}
+			}
 
-            IntPtr hIcon = bitmap.GetHicon();
-            Icon icon = Icon.FromHandle(hIcon);
-            
-            return icon;
-        }
+			IntPtr hIcon = bitmap.GetHicon();
+			Icon icon = Icon.FromHandle(hIcon);
+			
+			return icon;
+		}
 
-        /// <summary>
-        /// Loads configuration from disk
-        /// </summary>
-        private void LoadConfiguration()
-        {
-            configManager = new ConfigurationManager();
-            string errorMessage;
-            config = configManager.Load(out errorMessage);
-            
-            // Display error message if load failed
-            if (!string.IsNullOrEmpty(errorMessage))
-            {
-                MessageBox.Show(
-                    errorMessage,
-                    "Configuration Load Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
-            }
-            
-            // Update tray icon to match configured selection
-            RefreshTrayIcon();
-        }
+		/// <summary>
+		/// Loads configuration from disk
+		/// </summary>
+		private void LoadConfiguration()
+		{
+			configManager = new ConfigurationManager();
+			string errorMessage;
+			config = configManager.Load(out errorMessage);
+			
+			// Display error message if load failed
+			if (!string.IsNullOrEmpty(errorMessage))
+			{
+				MessageBox.Show(
+					errorMessage,
+					"Configuration Load Error",
+					MessageBoxButtons.OK,
+					MessageBoxIcon.Warning
+				);
+			}
+			
+			// Update tray icon to match configured selection
+			RefreshTrayIcon();
+		}
 
-        /// <summary>
-        /// Initializes the clipboard history with configured maximum size
-        /// </summary>
-        private void InitializeClipHistory()
-        {
-            clipHistory = new ClipHistory(config.MaxClipCount);
-            clipSetManager = new ClipSetManager();
-            historyManager = new HistoryManager(clipSetManager, config);
-            
-            // Subscribe to auto-save event
-            clipHistory.AutoSaveRequested += ClipHistory_AutoSaveRequested;
-            
-            // Auto-load history from file using HistoryManager
-            historyManager.LoadHistory(clipHistory);
-        }
+		/// <summary>
+		/// Initializes the clipboard history with configured maximum size
+		/// </summary>
+		private void InitializeClipHistory()
+		{
+			clipHistory = new ClipHistory(config.MaxClipCount);
+			clipSetManager = new ClipSetManager();
+			historyManager = new HistoryManager(clipSetManager, config);
+			
+			// Subscribe to auto-save event
+			clipHistory.AutoSaveRequested += ClipHistory_AutoSaveRequested;
+			
+			// Auto-load history from file using HistoryManager
+			historyManager.LoadHistory(clipHistory);
+		}
 
-        /// <summary>
-        /// Initializes and starts the clipboard monitor
-        /// </summary>
-        private void InitializeClipboardMonitor()
-        {
-            clipboardMonitor = new ClipboardMonitor();
-            clipboardWriter = new ClipboardWriter(clipboardMonitor);
-            
-            // Subscribe to clipboard changes
-            clipboardMonitor.ClipboardChanged += ClipboardMonitor_ClipboardChanged;
-            
-            // Start monitoring
-            clipboardMonitor.StartMonitoring();
-        }
+		/// <summary>
+		/// Initializes and starts the clipboard monitor
+		/// </summary>
+		private void InitializeClipboardMonitor()
+		{
+			clipboardMonitor = new ClipboardMonitor();
+			clipboardWriter = new ClipboardWriter(clipboardMonitor);
+			
+			// Subscribe to clipboard changes
+			clipboardMonitor.ClipboardChanged += ClipboardMonitor_ClipboardChanged;
+			
+			// Start monitoring
+			clipboardMonitor.StartMonitoring();
+		}
 
-        /// <summary>
-        /// Initializes global hotkeys
-        /// </summary>
-        private void InitializeHotkeys()
-        {
-            hotkeyManager = new HotkeyManager();
-            
-            // Register show clips hotkey
-            if (config.ShowClipsHotkey != null)
-            {
-                bool success = hotkeyManager.RegisterHotkey(
-                    config.ShowClipsHotkey,
-                    () => ShowLeftMenu()
-                );
-                
-                if (!success)
-                {
-                    MessageBox.Show("Failed to register show clips hotkey");
-                }
-            }
+		/// <summary>
+		/// Initializes global hotkeys
+		/// </summary>
+		private void InitializeHotkeys()
+		{
+			hotkeyManager = new HotkeyManager();
+			
+			// Register show clips hotkey
+			if (config.ShowClipsHotkey != null)
+			{
+				bool success = hotkeyManager.RegisterHotkey(
+					config.ShowClipsHotkey,
+					() => ShowLeftMenu()
+				);
+				
+				if (!success)
+				{
+					MessageBox.Show("Failed to register show clips hotkey");
+				}
+			}
 
-            // Register search hotkey
-            if (config.SearchHotkey != null)
-            {
-                bool success = hotkeyManager.RegisterHotkey(
-                    config.SearchHotkey,
-                    () => ShowSearchDialog(config.AddSearchItemWithHotkey)
-                );
-                
-                if (!success)
-                {
-                    MessageBox.Show("Failed to register search hotkey");
-                }
-            }
+			// Register search hotkey
+			if (config.SearchHotkey != null)
+			{
+				bool success = hotkeyManager.RegisterHotkey(
+					config.SearchHotkey,
+					() => ShowSearchDialog(config.AddSearchItemWithHotkey)
+				);
+				
+				if (!success)
+				{
+					MessageBox.Show("Failed to register search hotkey");
+				}
+			}
 
-            // Register online search hotkey
-            if (config.OnlineSearchHotkey != null)
-            {
-                bool success = hotkeyManager.RegisterHotkey(
-                    config.OnlineSearchHotkey,
-                    () => PerformOnlineSearch()
-                );
-                
-                if (!success)
-                {
-                    MessageBox.Show("Failed to register online search hotkey");
-                }
-            }
+			// Register online search hotkey
+			if (config.OnlineSearchHotkey != null)
+			{
+				bool success = hotkeyManager.RegisterHotkey(
+					config.OnlineSearchHotkey,
+					() => PerformOnlineSearch()
+				);
+				
+				if (!success)
+				{
+					MessageBox.Show("Failed to register online search hotkey");
+				}
+			}
 
-            // Register primary paste hotkey
-            if (config.PrimaryPasteHotkey != null)
-            {
-                bool success = hotkeyManager.RegisterHotkey(
-                    config.PrimaryPasteHotkey,
-                    () => PerformPrimaryPaste()
-                );
-                
-                if (!success)
-                {
-                    MessageBox.Show("Failed to register primary paste hotkey");
-                }
-            }
+			// Register primary paste hotkey
+			if (config.PrimaryPasteHotkey != null)
+			{
+				bool success = hotkeyManager.RegisterHotkey(
+					config.PrimaryPasteHotkey,
+					() => PerformPrimaryPaste()
+				);
+				
+				if (!success)
+				{
+					MessageBox.Show("Failed to register primary paste hotkey");
+				}
+			}
 
-            // Register secondary paste hotkey
-            if (config.SecondaryPasteHotkey != null)
-            {
-                bool success = hotkeyManager.RegisterHotkey(
-                    config.SecondaryPasteHotkey,
-                    () => PerformSecondaryPaste()
-                );
-                
-                if (!success)
-                {
-                    MessageBox.Show("Failed to register secondary paste hotkey");
-                }
-            }
+			// Register secondary paste hotkey
+			if (config.SecondaryPasteHotkey != null)
+			{
+				bool success = hotkeyManager.RegisterHotkey(
+					config.SecondaryPasteHotkey,
+					() => PerformSecondaryPaste()
+				);
+				
+				if (!success)
+				{
+					MessageBox.Show("Failed to register secondary paste hotkey");
+				}
+			}
 
-            // Register navigate hotkey
-            if (config.NavigateHotkey != null)
-            {
-                bool success = hotkeyManager.RegisterHotkey(
-                    config.NavigateHotkey,
-                    () => PerformNavigate()
-                );
-                
-                if (!success)
-                {
-                    MessageBox.Show("Failed to register navigate hotkey");
-                }
-            }
+			// Register navigate hotkey
+			if (config.NavigateHotkey != null)
+			{
+				bool success = hotkeyManager.RegisterHotkey(
+					config.NavigateHotkey,
+					() => PerformNavigate()
+				);
+				
+				if (!success)
+				{
+					MessageBox.Show("Failed to register navigate hotkey");
+				}
+			}
 
-            // Register Google search hotkey
-            if (config.GoogleSearchHotkey != null)
-            {
-                bool success = hotkeyManager.RegisterHotkey(
-                    config.GoogleSearchHotkey,
-                    () => PerformGoogleSearch()
-                );
-                
-                if (!success)
-                {
-                    MessageBox.Show("Failed to register Google search hotkey");
-                }
-            }
-        }
+			// Register Google search hotkey
+			if (config.GoogleSearchHotkey != null)
+			{
+				bool success = hotkeyManager.RegisterHotkey(
+					config.GoogleSearchHotkey,
+					() => PerformGoogleSearch()
+				);
+				
+				if (!success)
+				{
+					MessageBox.Show("Failed to register Google search hotkey");
+				}
+			}
+		}
 
-        /// <summary>
-        /// Handles clipboard change events
-        /// </summary>
-        private void ClipboardMonitor_ClipboardChanged(object sender, ClipItem item)
-        {
-            if (item == null)
-            {
-                return;
-            }
+		/// <summary>
+		/// Handles clipboard change events
+		/// </summary>
+		private void ClipboardMonitor_ClipboardChanged(object sender, ClipItem item)
+		{
+			if (item == null)
+			{
+				return;
+			}
 
-            // Check if we should ignore this content type based on configuration
-            if (item.ContentType == ClipContentType.Text && config.IgnoreText)
-            {
-                return;
-            }
+			// Check if we should ignore this content type based on configuration
+			if (item.ContentType == ClipContentType.Text && config.IgnoreText)
+			{
+				return;
+			}
 
-            if (item.ContentType == ClipContentType.Bitmap && config.IgnoreBitmap)
-            {
-                return;
-            }
+			if (item.ContentType == ClipContentType.Bitmap && config.IgnoreBitmap)
+			{
+				return;
+			}
 
-            if (item.ContentType == ClipContentType.FileList && config.IgnoreFileList)
-            {
-                return;
-            }
+			if (item.ContentType == ClipContentType.FileList && config.IgnoreFileList)
+			{
+				return;
+			}
 
-            // Add to history
-            clipHistory.AddClip(item);
-        }
+			// Add to history
+			clipHistory.AddClip(item);
+		}
 
-        /// <summary>
-        /// Handles tray icon mouse clicks
-        /// </summary>
-        private void TrayIcon_MouseClick(object sender, MouseEventArgs e)
-        {
-            if (e.Button == MouseButtons.Left)
-            {
-                // Left click - show recent clips
-                ShowLeftMenu();
-                trayIcon.ContextMenuStrip = leftMenu;
-                //Debug.WriteLine("MouseButtons.Left");
-            }
-            else if (e.Button == MouseButtons.Right)
-            {
-                // Right click - show context menu with clips
-                ShowRightMenu();
-                trayIcon.ContextMenuStrip = rightMenu;
-                //Debug.WriteLine("MouseButtons.Right");
-            }
+		/// <summary>
+		/// Handles tray icon mouse clicks
+		/// </summary>
+		private void TrayIcon_MouseClick(object sender, MouseEventArgs e)
+		{
+			if (e.Button == MouseButtons.Left)
+			{
+				// Left click - show recent clips
+				ShowLeftMenu();
+				trayIcon.ContextMenuStrip = leftMenu;
+				//Debug.WriteLine("MouseButtons.Left");
+			}
+			else if (e.Button == MouseButtons.Right)
+			{
+				// Right click - show context menu with clips
+				ShowRightMenu();
+				trayIcon.ContextMenuStrip = rightMenu;
+				//Debug.WriteLine("MouseButtons.Right");
+			}
 
-			MethodInfo showMenuMethod = typeof(NotifyIcon).GetMethod("ShowContextMenu", 
-			    BindingFlags.Instance | BindingFlags.NonPublic);
-            
+			MethodInfo showMenuMethod = typeof(NotifyIcon).GetMethod("ShowContextMenu",
+			                                                         BindingFlags.Instance | BindingFlags.NonPublic);
+			
 			if (showMenuMethod != null)
 			{
-			    showMenuMethod.Invoke(trayIcon, null);
+				showMenuMethod.Invoke(trayIcon, null);
 			}
-        }
+		}
 
-        /// <summary>
-        /// Builds and shows the context menu with recent clips
-        /// </summary>
-        private void ShowRightMenu()
-        {
-            // Clear existing items
-            rightMenu.Items.Clear();
+		/// <summary>
+		/// Builds and shows the context menu with recent clips
+		/// </summary>
+		private void ShowRightMenu()
+		{
+			// Clear existing items
+			rightMenu.Items.Clear();
 
-            // Create Clipboard submenu
-            ToolStripMenuItem clipboardSubmenu = new ToolStripMenuItem("📋 Clipboard");
-            //clipboardSubmenu.Font = new Font("Segoe UI Emoji", 12, FontStyle.Bold);
-            // toolStripMenuItem1.Text = "Save 💾";
+			// Create Clipboard submenu
+			ToolStripMenuItem clipboardSubmenu = new ToolStripMenuItem("📋 Clipboard");
+			//clipboardSubmenu.Font = new Font("Segoe UI Emoji", 12, FontStyle.Bold);
+			// toolStripMenuItem1.Text = "Save 💾";
 
-            // Try to get current clipboard content
-            ClipItem currentClipboard = null;
-            try
-            {
-                currentClipboard = clipboardMonitor.GetClipboardContent();
-            }
-            catch
-            {
-                // Ignore clipboard access errors
-            }
+			// Try to get current clipboard content
+			ClipItem currentClipboard = null;
+			try
+			{
+				currentClipboard = clipboardMonitor.GetClipboardContent();
+			}
+			catch
+			{
+				// Ignore clipboard access errors
+			}
 
-            // Add current clipboard as first item in submenu if available
-            if (currentClipboard != null)
-            {
-                ToolStripMenuItem currentItem = CreateMenuItemForClip(currentClipboard, true);
-                currentItem.Font = new Font(currentItem.Font, FontStyle.Bold); // Make it bold
-                
-                ClipItem capturedClip = currentClipboard;
-                currentItem.Click += (s, e) => OnClipSelected(capturedClip);
-                
-                clipboardSubmenu.DropDownItems.Add(currentItem);
-                clipboardSubmenu.DropDownItems.Add(new ToolStripSeparator());
-            }
+			// Add current clipboard as first item in submenu if available
+			if (currentClipboard != null)
+			{
+				ToolStripMenuItem currentItem = CreateMenuItemForClip(currentClipboard, true);
+				currentItem.Font = new Font(currentItem.Font, FontStyle.Bold); // Make it bold
+				
+				ClipItem capturedClip = currentClipboard;
+				currentItem.Click += (s, e) => OnClipSelected(capturedClip);
+				
+				clipboardSubmenu.DropDownItems.Add(currentItem);
+				clipboardSubmenu.DropDownItems.Add(new ToolStripSeparator());
+			}
 
-            // Add recent clips to submenu
-            var clips = clipHistory.GetClips();
-            int maxItems = Math.Min(clips.Count, config.MaxTrayMenuItems);
+			// Add recent clips to submenu
+			var clips = clipHistory.GetClips();
+			int maxItems = Math.Min(clips.Count, config.MaxTrayMenuItems);
 
-            if (maxItems > 0)
-            {
-                for (int i = 0; i < maxItems; i++)
-                {
-                    ClipItem clip = clips[i];
-                    ToolStripMenuItem clipItem = CreateMenuItemForClip(clip, false);
-                    
-                    // Capture the clip in a closure for the click handler
-                    ClipItem capturedClip = clip;
-                    clipItem.Click += (s, e) => OnClipSelectedAndMoveToTop(capturedClip);
-                    
-                    clipboardSubmenu.DropDownItems.Add(clipItem);
-                }
-            }
-            else if (currentClipboard == null)
-            {
-                // If no clips and no current clipboard, show empty message
-                ToolStripMenuItem emptyItem = new ToolStripMenuItem("No clips available");
-                emptyItem.Enabled = false;
-                clipboardSubmenu.DropDownItems.Add(emptyItem);
-            }
+			if (maxItems > 0)
+			{
+				for (int i = 0; i < maxItems; i++)
+				{
+					ClipItem clip = clips[i];
+					ToolStripMenuItem clipItem = CreateMenuItemForClip(clip, false);
+					
+					// Capture the clip in a closure for the click handler
+					ClipItem capturedClip = clip;
+					clipItem.Click += (s, e) => OnClipSelectedAndMoveToTop(capturedClip);
+					
+					clipboardSubmenu.DropDownItems.Add(clipItem);
+				}
+			}
+			else if (currentClipboard == null)
+			{
+				// If no clips and no current clipboard, show empty message
+				ToolStripMenuItem emptyItem = new ToolStripMenuItem("No clips available");
+				emptyItem.Enabled = false;
+				clipboardSubmenu.DropDownItems.Add(emptyItem);
+			}
 
-            // Add the Clipboard submenu to the main menu
-            rightMenu.Items.Add(clipboardSubmenu);
-            //trayMenu.Items.Add(new ToolStripSeparator());
+			// Add the Clipboard submenu to the main menu
+			rightMenu.Items.Add(clipboardSubmenu);
+			//trayMenu.Items.Add(new ToolStripSeparator());
 
-            // Add standard menu items
+			// Add standard menu items
 
-            // Fixed Items submenu
-            ToolStripMenuItem fixedItemsSubmenu = new ToolStripMenuItem("📌 Fixed Items");
-            
-            ToolStripMenuItem addFixedItem = new CustomToolStripMenuItem("Add fixed item");
-            addFixedItem.Click += AddFixedItem_Click;
-            fixedItemsSubmenu.DropDownItems.Add(addFixedItem);
-            
-            ToolStripMenuItem manageFixedItems = new CustomToolStripMenuItem("Manage fixed items");
-            manageFixedItems.Click += ManageFixedItems_Click;
-            fixedItemsSubmenu.DropDownItems.Add(manageFixedItems);
+			// Fixed Items submenu
+			ToolStripMenuItem fixedItemsSubmenu = new ToolStripMenuItem("📌 Fixed Items");
+			
+			ToolStripMenuItem addFixedItem = new CustomToolStripMenuItem("Add fixed item");
+			addFixedItem.Click += AddFixedItem_Click;
+			fixedItemsSubmenu.DropDownItems.Add(addFixedItem);
+			
+			ToolStripMenuItem manageFixedItems = new CustomToolStripMenuItem("Manage fixed items");
+			manageFixedItems.Click += ManageFixedItems_Click;
+			fixedItemsSubmenu.DropDownItems.Add(manageFixedItems);
 
-            rightMenu.Items.Add(fixedItemsSubmenu);
-            rightMenu.Items.Add(new ToolStripSeparator());
-            
-            // Other
-            ToolStripMenuItem configItem = new ToolStripMenuItem("Configuration");
-            configItem.Click += ConfigItem_Click;
-            rightMenu.Items.Add(configItem);
+			rightMenu.Items.Add(fixedItemsSubmenu);
+			rightMenu.Items.Add(new ToolStripSeparator());
+			
+			// Other
+			ToolStripMenuItem configItem = new ToolStripMenuItem("Configuration");
+			configItem.Click += ConfigItem_Click;
+			rightMenu.Items.Add(configItem);
 
-            ToolStripMenuItem manageItem = new ToolStripMenuItem("Manage");
-            manageItem.Click += ManageItem_Click;
-            rightMenu.Items.Add(manageItem);
+			ToolStripMenuItem manageItem = new ToolStripMenuItem("Manage");
+			manageItem.Click += ManageItem_Click;
+			rightMenu.Items.Add(manageItem);
 
-            ToolStripMenuItem saveClipSetItem = new ToolStripMenuItem("Save Clip Set");
-            saveClipSetItem.Click += SaveClipSetItem_Click;
-            rightMenu.Items.Add(saveClipSetItem);
+			ToolStripMenuItem saveClipSetItem = new ToolStripMenuItem("Save Clip Set");
+			saveClipSetItem.Click += SaveClipSetItem_Click;
+			rightMenu.Items.Add(saveClipSetItem);
 
-            ToolStripMenuItem loadClipSetItem = new ToolStripMenuItem("Load Clip Set");
-            loadClipSetItem.Click += LoadClipSetItem_Click;
-            rightMenu.Items.Add(loadClipSetItem);
+			ToolStripMenuItem loadClipSetItem = new ToolStripMenuItem("Load Clip Set");
+			loadClipSetItem.Click += LoadClipSetItem_Click;
+			rightMenu.Items.Add(loadClipSetItem);
 
-            ToolStripMenuItem clearBitmapsItem = new ToolStripMenuItem("Clear All Bitmaps");
-            clearBitmapsItem.Click += ClearBitmapsItem_Click;
-            clearBitmapsItem.Enabled = clipHistory.HasClipType(ClipContentType.Bitmap);
-            rightMenu.Items.Add(clearBitmapsItem);
+			ToolStripMenuItem clearBitmapsItem = new ToolStripMenuItem("Clear All Bitmaps");
+			clearBitmapsItem.Click += ClearBitmapsItem_Click;
+			clearBitmapsItem.Enabled = clipHistory.HasClipType(ClipContentType.Bitmap);
+			rightMenu.Items.Add(clearBitmapsItem);
 
-            ToolStripMenuItem clearFileEntriesItem = new ToolStripMenuItem("Clear All File Entries");
-            clearFileEntriesItem.Click += ClearFileEntriesItem_Click;
-            clearFileEntriesItem.Enabled = clipHistory.HasClipType(ClipContentType.FileList);
-            rightMenu.Items.Add(clearFileEntriesItem);
+			ToolStripMenuItem clearFileEntriesItem = new ToolStripMenuItem("Clear All File Entries");
+			clearFileEntriesItem.Click += ClearFileEntriesItem_Click;
+			clearFileEntriesItem.Enabled = clipHistory.HasClipType(ClipContentType.FileList);
+			rightMenu.Items.Add(clearFileEntriesItem);
 
-            ToolStripMenuItem clearEmptyEntriesItem = new ToolStripMenuItem("Clear All Empty Entries");
-            clearEmptyEntriesItem.Click += ClearEmptyEntriesItem_Click;
-            clearEmptyEntriesItem.Enabled = clipHistory.HasEmptyClips();
-            rightMenu.Items.Add(clearEmptyEntriesItem);
+			ToolStripMenuItem clearEmptyEntriesItem = new ToolStripMenuItem("Clear All Empty Entries");
+			clearEmptyEntriesItem.Click += ClearEmptyEntriesItem_Click;
+			clearEmptyEntriesItem.Enabled = clipHistory.HasEmptyClips();
+			rightMenu.Items.Add(clearEmptyEntriesItem);
 
-            rightMenu.Items.Add(new ToolStripSeparator());
+			rightMenu.Items.Add(new ToolStripSeparator());
 
-            
-            //trayMenu.Items.Add(addFixedItem);
-            //trayMenu.Items.Add(manageFixedItems);
+			
+			//trayMenu.Items.Add(addFixedItem);
+			//trayMenu.Items.Add(manageFixedItems);
 
-            // Add individual fixed clips
-            var fixedClips = clipHistory.GetFixedClips();
-            if (fixedClips.Count > 0)
-            {
-                fixedItemsSubmenu.DropDownItems.Add(new ToolStripSeparator());
-                for (int i = 0; i < fixedClips.Count; i++)
-                {
-                    ClipItem fixedClip = fixedClips[i];
-                    string label = !string.IsNullOrEmpty(fixedClip.DisplayLabel)
-                        ? fixedClip.DisplayLabel
-                        : fixedClip.GetPreview();
-                    ToolStripMenuItem fixedMenuItem = new CustomToolStripMenuItem(label);
-                    fixedMenuItem.Name = "fixedItem" + i;
-                    ClipItem capturedFixed = fixedClip;
-                    fixedMenuItem.Click += (s, e) => Clipboard.SetText(fixedClip.TextContent, TextDataFormat.UnicodeText);
-                    fixedItemsSubmenu.DropDownItems.Add(fixedMenuItem);
-                }
-            }
+			// Add individual fixed clips
+			var fixedClips = clipHistory.GetFixedClips();
+			if (fixedClips.Count > 0)
+			{
+				fixedItemsSubmenu.DropDownItems.Add(new ToolStripSeparator());
+				for (int i = 0; i < fixedClips.Count; i++)
+				{
+					ClipItem fixedClip = fixedClips[i];
+					string label = !string.IsNullOrEmpty(fixedClip.DisplayLabel)
+						? fixedClip.DisplayLabel
+						: fixedClip.GetPreview();
+					ToolStripMenuItem fixedMenuItem = new CustomToolStripMenuItem(label);
+					fixedMenuItem.Name = "fixedItem" + i;
+					ClipItem capturedFixed = fixedClip;
+					fixedMenuItem.Click += (s, e) => Clipboard.SetText(fixedClip.TextContent, TextDataFormat.UnicodeText);
+					fixedItemsSubmenu.DropDownItems.Add(fixedMenuItem);
+				}
+			}
 
-            ToolStripMenuItem exitItem = new ToolStripMenuItem("Exit");
-            exitItem.Click += ExitItem_Click;
-            rightMenu.Items.Add(exitItem);
+			ToolStripMenuItem exitItem = new ToolStripMenuItem("Exit");
+			exitItem.Click += ExitItem_Click;
+			rightMenu.Items.Add(exitItem);
 
-            // Show the menu at calculated position
-            //Point menuPosition = CalculatePopupPosition(trayMenu.Size);
-            // Show menu relative to the hidden control to prevent form from appearing in taskbar
-            //trayMenu.Show(menuOwner, menuOwner.PointToClient(menuPosition));
-            //trayMenu.Show(menuPosition);
-            
-        }
+			// Show the menu at calculated position
+			//Point menuPosition = CalculatePopupPosition(trayMenu.Size);
+			// Show menu relative to the hidden control to prevent form from appearing in taskbar
+			//trayMenu.Show(menuOwner, menuOwner.PointToClient(menuPosition));
+			//trayMenu.Show(menuPosition);
+			
+		}
 
-        /// <summary>
-        /// Shows the list of recent clips
-        /// </summary>
-        private void ShowLeftMenu()
-        {
-            ShowLeftMenuWithSearch(false);
-        }
+		/// <summary>
+		/// Shows the list of recent clips
+		/// </summary>
+		private void ShowLeftMenu()
+		{
+			ShowLeftMenuWithSearch(false);
+		}
 
-        /// <summary>
-        /// Shows the list of recent clips with optional search field
-        /// </summary>
-        /// <param name="includeSearch">Whether to include a search input field</param>
-        private void ShowLeftMenuWithSearch(bool includeSearch = false)
-        {
-            // Close any existing clip menu
-            if (leftMenu != null && leftMenu.Visible)
-            {
-                leftMenu.Close();
-                leftMenu.Dispose();
-            }
+		/// <summary>
+		/// Shows the list of recent clips with optional search field
+		/// </summary>
+		/// <param name="includeSearch">Whether to include a search input field</param>
+		private void ShowLeftMenuWithSearch(bool includeSearch = false)
+		{
+			// Close any existing clip menu
+			if (leftMenu != null && leftMenu.Visible)
+			{
+				leftMenu.Close();
+				leftMenu.Dispose();
+			}
 
-            // Create a temporary context menu for clips
-            leftMenu = new ContextMenuStripEx();
-            
-            // Configure menu to close when clicking outside
-            leftMenu.AutoClose = true;
-            
-            // Add opened/closed event handlers to manage timer
-            leftMenu.Opening += (s, e) => EnsureHiddenFromTaskbar(); // Reapply styles before showing
-            leftMenu.Opened += (s, e) => StartMenuCloseMonitoring();
-            leftMenu.Closed += (s, e) => StopMenuCloseMonitoring();
+			// Create a temporary context menu for clips
+			leftMenu = new ContextMenuStripEx();
+			
+			// Configure menu to close when clicking outside
+			leftMenu.AutoClose = true;
+			
+			// Add opened/closed event handlers to manage timer
+			leftMenu.Opening += (s, e) => EnsureHiddenFromTaskbar(); // Reapply styles before showing
+			leftMenu.Opened += (s, e) => StartMenuCloseMonitoring();
+			leftMenu.Closed += (s, e) => StopMenuCloseMonitoring();
 
-            // Add search field if requested
-            TextBox searchBox = null;
-            if (includeSearch)
-            {
-                // Create a host control for the search textbox
-                Tuple<ToolStripControlHost, TextBox> searchControl = CreateSearchControl();
-                ToolStripControlHost searchHost = searchControl.Item1;
-                searchBox = searchControl.Item2;
-                leftMenu.Items.Add(searchHost);
-                leftMenu.Items.Add(new ToolStripSeparator());
-            }
+			// Add search field if requested
+			TextBox searchBox = null;
+			if (includeSearch)
+			{
+				// Create a host control for the search textbox
+				Tuple<ToolStripControlHost, TextBox> searchControl = CreateSearchControl();
+				ToolStripControlHost searchHost = searchControl.Item1;
+				searchBox = searchControl.Item2;
+				leftMenu.Items.Add(searchHost);
+				leftMenu.Items.Add(new ToolStripSeparator());
+			}
 
-            // Try to get current clipboard content
-            ClipItem currentClipboard = null;
-            try
-            {
-                currentClipboard = clipboardMonitor.GetClipboardContent();
-            }
-            catch
-            {
-                // Ignore clipboard access errors
-            }
+			// Try to get current clipboard content
+			ClipItem currentClipboard = null;
+			try
+			{
+				currentClipboard = clipboardMonitor.GetClipboardContent();
+			}
+			catch
+			{
+				// Ignore clipboard access errors
+			}
 
-            // Track the index offset for default selection
-            int currentClipboardOffset = includeSearch ? 2 : 0; // Account for search box and separator
+			// Track the index offset for default selection
+			int currentClipboardOffset = includeSearch ? 2 : 0; // Account for search box and separator
 
-            // Add current clipboard as first item if available
-            if (currentClipboard != null)
-            {
-                ToolStripMenuItem currentItem = CreateMenuItemForClip(currentClipboard, true);
-                currentItem.Font = new Font(currentItem.Font, FontStyle.Bold); // Make it bold
-                
-                ClipItem capturedClip = currentClipboard;
-                currentItem.Click += (s, e) => OnClipSelectedWithPaste(capturedClip);
-                
-                leftMenu.Items.Add(currentItem);
-                leftMenu.Items.Add(new ToolStripSeparator());
-                
-                // Account for current clipboard item and separator in index calculation
-                currentClipboardOffset += 2;
-            }
+			// Add current clipboard as first item if available
+			if (currentClipboard != null)
+			{
+				ToolStripMenuItem currentItem = CreateMenuItemForClip(currentClipboard, true);
+				currentItem.Font = new Font(currentItem.Font, FontStyle.Bold); // Make it bold
+				
+				ClipItem capturedClip = currentClipboard;
+				currentItem.Click += (s, e) => OnClipSelectedWithPaste(capturedClip);
+				
+				leftMenu.Items.Add(currentItem);
+				leftMenu.Items.Add(new ToolStripSeparator());
+				
+				// Account for current clipboard item and separator in index calculation
+				currentClipboardOffset += 2;
+			}
 
-            var clips = clipHistory.GetClips();
-            
-            if (clips.Count == 0)
-            {
-                ToolStripMenuItem emptyItem = new ToolStripMenuItem("No clips available");
-                emptyItem.Enabled = false;
-                leftMenu.Items.Add(emptyItem);
-            }
-            else
-            {
-                // Use configured max tray menu items
-                int displayCount = Math.Min(clips.Count, config.MaxTrayMenuItems);
-                
-                for (int i = 0; i < displayCount; i++)
-                {
-                    ClipItem clip = clips[i];
-                    ToolStripMenuItem clipItem = CreateMenuItemForClip(clip, false);
-                    
-                    // Capture the clip in a closure for the click handler
-                    ClipItem capturedClip = clip;
-                    clipItem.Click += (s, e) => OnClipSelectedAndMoveToTopWithPaste(capturedClip);
-                    
-                    leftMenu.Items.Add(clipItem);
-                }
+			var clips = clipHistory.GetClips();
+			
+			if (clips.Count == 0)
+			{
+				ToolStripMenuItem emptyItem = new ToolStripMenuItem("No clips available");
+				emptyItem.Enabled = false;
+				leftMenu.Items.Add(emptyItem);
+			}
+			else
+			{
+				// Use configured max tray menu items
+				int displayCount = Math.Min(clips.Count, config.MaxTrayMenuItems);
+				
+				for (int i = 0; i < displayCount; i++)
+				{
+					ClipItem clip = clips[i];
+					ToolStripMenuItem clipItem = CreateMenuItemForClip(clip, false);
+					
+					// Capture the clip in a closure for the click handler
+					ClipItem capturedClip = clip;
+					clipItem.Click += (s, e) => OnClipSelectedAndMoveToTopWithPaste(capturedClip);
+					
+					leftMenu.Items.Add(clipItem);
+				}
 
-                // Set default selected item based on configuration (only if not showing search)
-                if (!includeSearch)
-                {
-                    SetDefaultSelectedItem(leftMenu, currentClipboardOffset, displayCount);
-                }
-            }
+				// Set default selected item based on configuration (only if not showing search)
+				if (!includeSearch)
+				{
+					SetDefaultSelectedItem(leftMenu, currentClipboardOffset, displayCount);
+				}
+			}
 
-            // Show the menu at calculated position
-            //Point menuPosition = CalculatePopupPosition(currentClipMenu.Size);
-            // Show menu relative to the hidden control to prevent form from appearing in taskbar
-            //currentClipMenu.Show(menuOwner, menuOwner.PointToClient(menuPosition));
-            //currentClipMenu.Show(menuPosition);
+			// Show the menu at calculated position
+			//Point menuPosition = CalculatePopupPosition(currentClipMenu.Size);
+			// Show menu relative to the hidden control to prevent form from appearing in taskbar
+			//currentClipMenu.Show(menuOwner, menuOwner.PointToClient(menuPosition));
+			//currentClipMenu.Show(menuPosition);
 
-            // Focus the search box if it was added
-            if (searchBox != null)
-            {
-                // Capture the search box reference for the event handler
-                TextBox capturedSearchBox = searchBox;
-                ContextMenuStrip capturedMenu = leftMenu;
-                
-                // Use multiple approaches to ensure focus
-                leftMenu.Opening += (s, e) =>
-                {
-                    capturedSearchBox.Select();
-                    capturedSearchBox.Focus();
-                };
-                
-                // Also use BeginInvoke to focus after the menu is fully shown
-                leftMenu.BeginInvoke(new Action(() =>
-                {
-                    // Force the menu window to foreground first
-                    WinHelper.ForceControlFocus(capturedSearchBox);
-                    
-                    capturedSearchBox.Select();
-                    capturedSearchBox.Focus();
-                    
-                    // Clear placeholder text immediately if present
-                    if (capturedSearchBox.Text == "Search..." && capturedSearchBox.ForeColor == Color.Gray)
-                    {
-                        capturedSearchBox.Text = "";
-                        capturedSearchBox.ForeColor = Color.Black;
-                    }
-                }));
-                
-            } else {
-              WinHelper.ForceControlFocus(leftMenu);
-            }
-        }
+			// Focus the search box if it was added
+			if (searchBox != null)
+			{
+				// Capture the search box reference for the event handler
+				TextBox capturedSearchBox = searchBox;
+				ContextMenuStrip capturedMenu = leftMenu;
+				
+				// Use multiple approaches to ensure focus
+				leftMenu.Opening += (s, e) =>
+				{
+					capturedSearchBox.Select();
+					capturedSearchBox.Focus();
+				};
+				
+				// Also use BeginInvoke to focus after the menu is fully shown
+				leftMenu.BeginInvoke(new Action(() =>
+				                                {
+				                                	// Force the menu window to foreground first
+				                                	WinHelper.ForceControlFocus(capturedSearchBox);
+				                                	
+				                                	capturedSearchBox.Select();
+				                                	capturedSearchBox.Focus();
+				                                	
+				                                	// Clear placeholder text immediately if present
+				                                	if (capturedSearchBox.Text == "Search..." && capturedSearchBox.ForeColor == Color.Gray)
+				                                	{
+				                                		capturedSearchBox.Text = "";
+				                                		capturedSearchBox.ForeColor = Color.Black;
+				                                	}
+				                                }));
+				
+			} else {
+				WinHelper.ForceControlFocus(leftMenu);
+			}
+		}
 
-        /// <summary>
-        /// Creates a search control for the popup menu
-        /// </summary>
-        /// <returns>A tuple containing the ToolStripControlHost and the TextBox</returns>
-        private Tuple<ToolStripControlHost, TextBox> CreateSearchControl()
-        {
-            TextBox searchBox = new TextBox();
-            searchBox.Width = 200;
-            searchBox.Text = "Search...";
-            searchBox.ForeColor = Color.Gray;
-            
-            // Handle focus to clear placeholder text
-            searchBox.GotFocus += (s, e) =>
-            {
-                if (searchBox.Text == "Search..." && searchBox.ForeColor == Color.Gray)
-                {
-                    searchBox.Text = "";
-                    searchBox.ForeColor = Color.Black;
-                }
-            };
-            
-            searchBox.LostFocus += (s, e) =>
-            {
-                if (string.IsNullOrWhiteSpace(searchBox.Text))
-                {
-                    searchBox.Text = "Search...";
-                    searchBox.ForeColor = Color.Gray;
-                }
-            };
-            
-            // Handle text changes for real-time filtering
-            TextBox capturedSearchBox = searchBox;
-            searchBox.TextChanged += (s, e) =>
-            {
-                if (capturedSearchBox.ForeColor != Color.Gray)
-                {
-                    FilterClipMenuItems(capturedSearchBox.Text);
-                }
-            };
+		/// <summary>
+		/// Creates a search control for the popup menu
+		/// </summary>
+		/// <returns>A tuple containing the ToolStripControlHost and the TextBox</returns>
+		private Tuple<ToolStripControlHost, TextBox> CreateSearchControl()
+		{
+			TextBox searchBox = new TextBox();
+			searchBox.Width = 200;
+			searchBox.Text = "Search...";
+			searchBox.ForeColor = Color.Gray;
+			
+			// Handle focus to clear placeholder text
+			searchBox.GotFocus += (s, e) =>
+			{
+				if (searchBox.Text == "Search..." && searchBox.ForeColor == Color.Gray)
+				{
+					searchBox.Text = "";
+					searchBox.ForeColor = Color.Black;
+				}
+			};
+			
+			searchBox.LostFocus += (s, e) =>
+			{
+				if (string.IsNullOrWhiteSpace(searchBox.Text))
+				{
+					searchBox.Text = "Search...";
+					searchBox.ForeColor = Color.Gray;
+				}
+			};
+			
+			// Handle text changes for real-time filtering
+			TextBox capturedSearchBox = searchBox;
+			searchBox.TextChanged += (s, e) =>
+			{
+				if (capturedSearchBox.ForeColor != Color.Gray)
+				{
+					FilterClipMenuItems(capturedSearchBox.Text);
+				}
+			};
 
-            // Prevent menu from closing when typing in search box
-            searchBox.KeyDown += (s, e) =>
-            {
-                // Prevent menu from handling these keys
-                if (e.KeyCode == Keys.Up || e.KeyCode == Keys.Down || 
-                    e.KeyCode == Keys.Enter || e.KeyCode == Keys.Escape)
-                {
-                    e.SuppressKeyPress = true;
-                }
-            };
+			// Prevent menu from closing when typing in search box
+			searchBox.KeyDown += (s, e) =>
+			{
+				// Prevent menu from handling these keys
+				if (e.KeyCode == Keys.Up || e.KeyCode == Keys.Down ||
+				    e.KeyCode == Keys.Enter || e.KeyCode == Keys.Escape)
+				{
+					e.SuppressKeyPress = true;
+				}
+			};
 
-            ToolStripControlHost searchHost = new ToolStripControlHost(searchBox);
-            searchHost.AutoSize = false;
-            searchHost.Width = 220;
-            
-            return new Tuple<ToolStripControlHost, TextBox>(searchHost, searchBox);
-        }
+			ToolStripControlHost searchHost = new ToolStripControlHost(searchBox);
+			searchHost.AutoSize = false;
+			searchHost.Width = 220;
+			
+			return new Tuple<ToolStripControlHost, TextBox>(searchHost, searchBox);
+		}
 
-        /// <summary>
-        /// Filters clip menu items based on search text
-        /// </summary>
-        /// <param name="searchText">The text to filter by</param>
-        private void FilterClipMenuItems(string searchText)
-        {
-            if (leftMenu == null || string.IsNullOrEmpty(searchText))
-            {
-                // Show all items if search is empty
-                foreach (ToolStripItem item in leftMenu.Items)
-                {
-                    if (item is ToolStripMenuItem)
-                    {
-                        item.Visible = true;
-                    }
-                }
-                return;
-            }
+		/// <summary>
+		/// Filters clip menu items based on search text
+		/// </summary>
+		/// <param name="searchText">The text to filter by</param>
+		private void FilterClipMenuItems(string searchText)
+		{
+			if (leftMenu == null || string.IsNullOrEmpty(searchText))
+			{
+				// Show all items if search is empty
+				foreach (ToolStripItem item in leftMenu.Items)
+				{
+					if (item is ToolStripMenuItem)
+					{
+						item.Visible = true;
+					}
+				}
+				return;
+			}
 
-            // Filter items based on search text
-            string lowerSearchText = searchText.ToLower();
-            
-            foreach (ToolStripItem item in leftMenu.Items)
-            {
-                ToolStripMenuItem menuItem = item as ToolStripMenuItem;
-                if (menuItem != null)
-                {
-                    // Check if the menu item text contains the search text
-                    string itemText = menuItem.Text.ToLower();
-                    menuItem.Visible = itemText.Contains(lowerSearchText);
-                }
-            }
-        }
+			// Filter items based on search text
+			string lowerSearchText = searchText.ToLower();
+			
+			foreach (ToolStripItem item in leftMenu.Items)
+			{
+				ToolStripMenuItem menuItem = item as ToolStripMenuItem;
+				if (menuItem != null)
+				{
+					// Check if the menu item text contains the search text
+					string itemText = menuItem.Text.ToLower();
+					menuItem.Visible = itemText.Contains(lowerSearchText);
+				}
+			}
+		}
 
-        /// <summary>
-        /// Sets the default selected item in the clip menu based on configuration
-        /// </summary>
-        /// <param name="menu">The context menu to set selection on</param>
-        /// <param name="offset">The offset to account for current clipboard item and separator</param>
-        /// <param name="clipCount">The number of clip items displayed</param>
-        private void SetDefaultSelectedItem(ContextMenuStrip menu, int offset, int clipCount)
-        {
-            if (menu == null || clipCount == 0)
-            {
-                return;
-            }
+		/// <summary>
+		/// Sets the default selected item in the clip menu based on configuration
+		/// </summary>
+		/// <param name="menu">The context menu to set selection on</param>
+		/// <param name="offset">The offset to account for current clipboard item and separator</param>
+		/// <param name="clipCount">The number of clip items displayed</param>
+		private void SetDefaultSelectedItem(ContextMenuStrip menu, int offset, int clipCount)
+		{
+			if (menu == null || clipCount == 0)
+			{
+				return;
+			}
 
-            int selectedIndex = -1;
+			int selectedIndex = -1;
 
-            // Determine which item to select based on configuration
-            if (config.DefaultItem == DefaultMenuItem.LastClipboard)
-            {
-                // Select the first clip item (most recent)
-                selectedIndex = offset;
-            }
-            else if (config.DefaultItem == DefaultMenuItem.SecondToLastClipboard)
-            {
-                // Select the second clip item if available, otherwise select the first
-                if (clipCount >= 2)
-                {
-                    selectedIndex = offset + 1;
-                }
-                else
-                {
-                    // Edge case: only one item in history, select it
-                    selectedIndex = offset;
-                }
-            }
+			// Determine which item to select based on configuration
+			if (config.DefaultItem == DefaultMenuItem.LastClipboard)
+			{
+				// Select the first clip item (most recent)
+				selectedIndex = offset;
+			}
+			else if (config.DefaultItem == DefaultMenuItem.SecondToLastClipboard)
+			{
+				// Select the second clip item if available, otherwise select the first
+				if (clipCount >= 2)
+				{
+					selectedIndex = offset + 1;
+				}
+				else
+				{
+					// Edge case: only one item in history, select it
+					selectedIndex = offset;
+				}
+			}
 
-            // Select the item if we have a valid index
-            if (selectedIndex >= 0 && selectedIndex < menu.Items.Count)
-            {
-                ToolStripMenuItem itemToSelect = menu.Items[selectedIndex] as ToolStripMenuItem;
-                if (itemToSelect != null && itemToSelect.Enabled)
-                {
-                    // Use Select method to highlight the item
-                    menu.Items[selectedIndex].Select();
-                }
-            }
-        }
+			// Select the item if we have a valid index
+			if (selectedIndex >= 0 && selectedIndex < menu.Items.Count)
+			{
+				ToolStripMenuItem itemToSelect = menu.Items[selectedIndex] as ToolStripMenuItem;
+				if (itemToSelect != null && itemToSelect.Enabled)
+				{
+					// Use Select method to highlight the item
+					menu.Items[selectedIndex].Select();
+				}
+			}
+		}
 
-        /// <summary>
-        /// Creates a menu item for a clip with appropriate display (text or graphical)
-        /// </summary>
-        /// <param name="clip">The clip to create a menu item for</param>
-        /// <param name="isCurrentClipboard">Whether this is the current clipboard item</param>
-        /// <returns>A configured ToolStripMenuItem</returns>
-        private ToolStripMenuItem CreateMenuItemForClip(ClipItem clip, bool isCurrentClipboard)
-        {
-            ToolStripMenuItem menuItem = new CustomToolStripMenuItem();
+		/// <summary>
+		/// Creates a menu item for a clip with appropriate display (text or graphical)
+		/// </summary>
+		/// <param name="clip">The clip to create a menu item for</param>
+		/// <param name="isCurrentClipboard">Whether this is the current clipboard item</param>
+		/// <returns>A configured ToolStripMenuItem</returns>
+		private ToolStripMenuItem CreateMenuItemForClip(ClipItem clip, bool isCurrentClipboard)
+		{
+			ToolStripMenuItem menuItem = new CustomToolStripMenuItem();
 
-            // Handle bitmap clips with graphical menu items if enabled
-            if (clip.ContentType == ClipContentType.Bitmap && config.UseGraphicalMenuItems)
-            {
-                try
-                {
-                    // Convert byte array to bitmap
-                    using (System.IO.MemoryStream ms = new System.IO.MemoryStream(clip.BitmapContent))
-                    {
-                        Bitmap originalBitmap = new Bitmap(ms);
-                        
-                        // Scale bitmap to fit configured dimensions
-                        Bitmap scaledBitmap = ScaleBitmapWithAspectRatio(
-                            originalBitmap, 
-                            config.GraphicalItemWidth, 
-                            config.GraphicalItemHeight
-                        );
-                        
-                        // Store the bitmap in the Tag for owner-draw
-                        menuItem.Tag = new MenuItemData { Bitmap = scaledBitmap, IsGraphical = true };
-                        menuItem.Text = " "; // Minimal text
-                        
-                        // Enable owner draw for custom sizing
-                        menuItem.Paint += MenuItem_Paint;
-                        menuItem.AutoSize = false;
-                        menuItem.Size = new Size(scaledBitmap.Width + 10, scaledBitmap.Height + 4);
-                    }
-                }
-                catch
-                {
-                    // If bitmap loading fails, fall back to text placeholder
-                    string preview = clip.GetBitmapPlaceholder();
-                    if (isCurrentClipboard)
-                    {
-                        preview = "📋 " + preview;
-                    }
-                    menuItem.Text = preview;
-                    menuItem.Tag = new MenuItemData { IsGraphical = false };
-                }
-            }
-            else
-            {
-                // Create text-based menu item
-                string preview;
-                
-                if (clip.ContentType == ClipContentType.Bitmap)
-                {
-                    // Use text placeholder for bitmaps when graphical items disabled
-                    preview = clip.GetBitmapPlaceholder();
-                }
-                else
-                {
-                    // Use configured menu width for text truncation
-                    preview = clip.GetPreview(config.MenuWidthChars);
-                }
-                
-                if (isCurrentClipboard)
-                {
-                    preview = "📋 " + preview;
-                }
-                
-                menuItem.Text = preview;
-                menuItem.Tag = new MenuItemData { IsGraphical = false };
-            }
+			// Handle bitmap clips with graphical menu items if enabled
+			if (clip.ContentType == ClipContentType.Bitmap && config.UseGraphicalMenuItems)
+			{
+				try
+				{
+					// Convert byte array to bitmap
+					using (System.IO.MemoryStream ms = new System.IO.MemoryStream(clip.BitmapContent))
+					{
+						Bitmap originalBitmap = new Bitmap(ms);
+						
+						// Scale bitmap to fit configured dimensions
+						Bitmap scaledBitmap = ScaleBitmapWithAspectRatio(
+							originalBitmap,
+							config.GraphicalItemWidth,
+							config.GraphicalItemHeight
+						);
+						
+						// Store the bitmap in the Tag for owner-draw
+						menuItem.Tag = new MenuItemData { Bitmap = scaledBitmap, IsGraphical = true };
+						menuItem.Text = " "; // Minimal text
+						
+						// Enable owner draw for custom sizing
+						menuItem.Paint += MenuItem_Paint;
+						menuItem.AutoSize = false;
+						menuItem.Size = new Size(scaledBitmap.Width + 10, scaledBitmap.Height + 4);
+					}
+				}
+				catch
+				{
+					// If bitmap loading fails, fall back to text placeholder
+					string preview = clip.GetBitmapPlaceholder();
+					if (isCurrentClipboard)
+					{
+						preview = "📋 " + preview;
+					}
+					menuItem.Text = preview;
+					menuItem.Tag = new MenuItemData { IsGraphical = false };
+				}
+			}
+			else
+			{
+				// Create text-based menu item
+				string preview;
+				
+				if (clip.ContentType == ClipContentType.Bitmap)
+				{
+					// Use text placeholder for bitmaps when graphical items disabled
+					preview = clip.GetBitmapPlaceholder();
+				}
+				else
+				{
+					// Use configured menu width for text truncation
+					preview = clip.GetPreview(config.MenuWidthChars);
+				}
+				
+				if (isCurrentClipboard)
+				{
+					preview = "📋 " + preview;
+				}
+				
+				menuItem.Text = preview;
+				menuItem.Tag = new MenuItemData { IsGraphical = false };
+			}
 
-            return menuItem;
-        }
+			return menuItem;
+		}
 
-        /// <summary>
-        /// Custom paint handler for menu items to support different heights
-        /// </summary>
-        private void MenuItem_Paint(object sender, PaintEventArgs e)
-        {
-            ToolStripMenuItem item = sender as ToolStripMenuItem;
-            if (item == null) return;
+		/// <summary>
+		/// Custom paint handler for menu items to support different heights
+		/// </summary>
+		private void MenuItem_Paint(object sender, PaintEventArgs e)
+		{
+			ToolStripMenuItem item = sender as ToolStripMenuItem;
+			if (item == null) return;
 
-            MenuItemData data = item.Tag as MenuItemData;
-            if (data == null || !data.IsGraphical || data.Bitmap == null) return;
+			MenuItemData data = item.Tag as MenuItemData;
+			if (data == null || !data.IsGraphical || data.Bitmap == null) return;
 
-            // Fill background
-            Color backColor = item.Selected ? SystemColors.Highlight : SystemColors.Menu;
-            using (SolidBrush brush = new SolidBrush(backColor))
-            {
-                e.Graphics.FillRectangle(brush, e.ClipRectangle);
-            }
+			// Fill background
+			Color backColor = item.Selected ? SystemColors.Highlight : SystemColors.Menu;
+			using (SolidBrush brush = new SolidBrush(backColor))
+			{
+				e.Graphics.FillRectangle(brush, e.ClipRectangle);
+			}
 
-            // Draw the bitmap centered
-            int x = (item.Width - data.Bitmap.Width) / 2;
-            int y = (item.Height - data.Bitmap.Height) / 2;
-            e.Graphics.DrawImage(data.Bitmap, x, y);
-        }
+			// Draw the bitmap centered
+			int x = (item.Width - data.Bitmap.Width) / 2;
+			int y = (item.Height - data.Bitmap.Height) / 2;
+			e.Graphics.DrawImage(data.Bitmap, x, y);
+		}
 
-        /// <summary>
-        /// Helper class to store menu item data
-        /// </summary>
-        private class MenuItemData
-        {
-            public Bitmap Bitmap { get; set; }
-            public bool IsGraphical { get; set; }
-        }
+		/// <summary>
+		/// Helper class to store menu item data
+		/// </summary>
+		private class MenuItemData
+		{
+			public Bitmap Bitmap { get; set; }
+			public bool IsGraphical { get; set; }
+		}
 
-        /// <summary>
-        /// Scales a bitmap to fit within specified dimensions while maintaining aspect ratio
-        /// </summary>
-        /// <param name="original">The original bitmap to scale</param>
-        /// <param name="maxWidth">Maximum width in pixels</param>
-        /// <param name="maxHeight">Maximum height in pixels</param>
-        /// <returns>A new scaled bitmap</returns>
-        private Bitmap ScaleBitmapWithAspectRatio(Bitmap original, int maxWidth, int maxHeight)
-        {
-            // If bitmap is already within limits, return a copy
-            if (original.Width <= maxWidth && original.Height <= maxHeight)
-            {
-                return new Bitmap(original);
-            }
+		/// <summary>
+		/// Scales a bitmap to fit within specified dimensions while maintaining aspect ratio
+		/// </summary>
+		/// <param name="original">The original bitmap to scale</param>
+		/// <param name="maxWidth">Maximum width in pixels</param>
+		/// <param name="maxHeight">Maximum height in pixels</param>
+		/// <returns>A new scaled bitmap</returns>
+		private Bitmap ScaleBitmapWithAspectRatio(Bitmap original, int maxWidth, int maxHeight)
+		{
+			// If bitmap is already within limits, return a copy
+			if (original.Width <= maxWidth && original.Height <= maxHeight)
+			{
+				return new Bitmap(original);
+			}
 
-            // Calculate scaling factor to fit within both dimensions
-            double widthRatio = (double)maxWidth / original.Width;
-            double heightRatio = (double)maxHeight / original.Height;
-            double scaleFactor = Math.Min(widthRatio, heightRatio);
+			// Calculate scaling factor to fit within both dimensions
+			double widthRatio = (double)maxWidth / original.Width;
+			double heightRatio = (double)maxHeight / original.Height;
+			double scaleFactor = Math.Min(widthRatio, heightRatio);
 
-            // Calculate new dimensions
-            int newWidth = (int)(original.Width * scaleFactor);
-            int newHeight = (int)(original.Height * scaleFactor);
+			// Calculate new dimensions
+			int newWidth = (int)(original.Width * scaleFactor);
+			int newHeight = (int)(original.Height * scaleFactor);
 
-            // Create scaled bitmap
-            Bitmap scaledBitmap = new Bitmap(newWidth, newHeight);
-            
-            using (Graphics g = Graphics.FromImage(scaledBitmap))
-            {
-                // Use high quality scaling
-                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
-                g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
-                g.CompositingQuality = System.Drawing.Drawing2D.CompositingQuality.HighQuality;
-                
-                g.DrawImage(original, 0, 0, newWidth, newHeight);
-            }
+			// Create scaled bitmap
+			Bitmap scaledBitmap = new Bitmap(newWidth, newHeight);
+			
+			using (Graphics g = Graphics.FromImage(scaledBitmap))
+			{
+				// Use high quality scaling
+				g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+				g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
+				g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+				g.CompositingQuality = System.Drawing.Drawing2D.CompositingQuality.HighQuality;
+				
+				g.DrawImage(original, 0, 0, newWidth, newHeight);
+			}
 
-            return scaledBitmap;
-        }
+			return scaledBitmap;
+		}
 
-        /// <summary>
-        /// Handles clip selection from the menu
-        /// </summary>
-        private void OnClipSelected(ClipItem clip)
-        {
-            if (clip != null)
-            {
-                bool success = clipboardWriter.WriteToClipboard(clip);
-                
-                if (!success)
-                {
-                    MessageBox.Show(
-                        "Failed to write clip to clipboard. The clipboard may be locked by another application.",
-                        "ClipManager",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning
-                    );
-                }
-            }
-        }
+		/// <summary>
+		/// Handles clip selection from the menu
+		/// </summary>
+		private void OnClipSelected(ClipItem clip)
+		{
+			if (clip != null)
+			{
+				bool success = clipboardWriter.WriteToClipboard(clip);
+				
+				if (!success)
+				{
+					MessageBox.Show(
+						"Failed to write clip to clipboard. The clipboard may be locked by another application.",
+						"ClipManager",
+						MessageBoxButtons.OK,
+						MessageBoxIcon.Warning
+					);
+				}
+			}
+		}
 
-        /// <summary>
-        /// Handles clip selection from the menu and moves it to the top of history
-        /// </summary>
-        private void OnClipSelectedAndMoveToTop(ClipItem clip)
-        {
-            if (clip != null)
-            {
-                bool success = clipboardWriter.WriteToClipboard(clip);
-                
-                if (success)
-                {
-                    // Move the clip to the top of history by removing and re-adding it
-                    clipHistory.MoveToTop(clip);
-                }
-                else
-                {
-                    MessageBox.Show(
-                        "Failed to write clip to clipboard. The clipboard may be locked by another application.",
-                        "ClipManager",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning
-                    );
-                }
-            }
-        }
+		/// <summary>
+		/// Handles clip selection from the menu and moves it to the top of history
+		/// </summary>
+		private void OnClipSelectedAndMoveToTop(ClipItem clip)
+		{
+			if (clip != null)
+			{
+				bool success = clipboardWriter.WriteToClipboard(clip);
+				
+				if (success)
+				{
+					// Move the clip to the top of history by removing and re-adding it
+					clipHistory.MoveToTop(clip);
+				}
+				else
+				{
+					MessageBox.Show(
+						"Failed to write clip to clipboard. The clipboard may be locked by another application.",
+						"ClipManager",
+						MessageBoxButtons.OK,
+						MessageBoxIcon.Warning
+					);
+				}
+			}
+		}
 
-        /// <summary>
-        /// Handles clip selection with paste operation (sends WM_PASTE to target window)
-        /// </summary>
-        private void OnClipSelectedWithPaste(ClipItem clip)
-        {
-            if (clip != null)
-            {
-                bool success = clipboardWriter.WriteToClipboard(clip);
-                
-                if (success && hotkeyManager.TargetWindowHandle != IntPtr.Zero)
-                {
-                    // Send WM_PASTE message to the target window
-                    WinHelper.SendMessage(hotkeyManager.TargetWindowHandle, WinHelper.WM_PASTE, IntPtr.Zero, IntPtr.Zero);
-                    hotkeyManager.ResetTargetWindowHandle(); // Reset after use
-                }
-                else if (!success)
-                {
-                    MessageBox.Show(
-                        "Failed to write clip to clipboard. The clipboard may be locked by another application.",
-                        "ClipManager",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning
-                    );
-                }
-            }
-        }
+		/// <summary>
+		/// Handles clip selection with paste operation (sends WM_PASTE to target window)
+		/// </summary>
+		private void OnClipSelectedWithPaste(ClipItem clip)
+		{
+			if (clip != null)
+			{
+				bool success = clipboardWriter.WriteToClipboard(clip);
+				
+				if (success && hotkeyManager.TargetWindowHandle != IntPtr.Zero)
+				{
+					// Send WM_PASTE message to the target window
+					WinHelper.SendMessage(hotkeyManager.TargetWindowHandle, WinHelper.WM_PASTE, IntPtr.Zero, IntPtr.Zero);
+					hotkeyManager.ResetTargetWindowHandle(); // Reset after use
+				}
+				else if (!success)
+				{
+					MessageBox.Show(
+						"Failed to write clip to clipboard. The clipboard may be locked by another application.",
+						"ClipManager",
+						MessageBoxButtons.OK,
+						MessageBoxIcon.Warning
+					);
+				}
+			}
+		}
 
-        /// <summary>
-        /// Handles clip selection from the menu, moves it to the top of history, and sends paste
-        /// </summary>
-        private void OnClipSelectedAndMoveToTopWithPaste(ClipItem clip)
-        {
-            if (clip != null)
-            {
-                bool success = clipboardWriter.WriteToClipboard(clip);
-                
-                if (success)
-                {
-                    // Move the clip to the top of history by removing and re-adding it
-                    clipHistory.MoveToTop(clip);
-                    
-                    // Send WM_PASTE message to the target window if available
-                    if (hotkeyManager.TargetWindowHandle != IntPtr.Zero)
-                    {
-                        WinHelper.SendMessage(hotkeyManager.TargetWindowHandle, WinHelper.WM_PASTE, IntPtr.Zero, IntPtr.Zero);
-                        hotkeyManager.ResetTargetWindowHandle(); // Reset after use
-                    }
-                }
-                else
-                {
-                    MessageBox.Show(
-                        "Failed to write clip to clipboard. The clipboard may be locked by another application.",
-                        "ClipManager",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning
-                    );
-                }
-            }
-        }
+		/// <summary>
+		/// Handles clip selection from the menu, moves it to the top of history, and sends paste
+		/// </summary>
+		private void OnClipSelectedAndMoveToTopWithPaste(ClipItem clip)
+		{
+			if (clip != null)
+			{
+				bool success = clipboardWriter.WriteToClipboard(clip);
+				
+				if (success)
+				{
+					// Move the clip to the top of history by removing and re-adding it
+					clipHistory.MoveToTop(clip);
+					
+					// Send WM_PASTE message to the target window if available
+					if (hotkeyManager.TargetWindowHandle != IntPtr.Zero)
+					{
+						WinHelper.SendMessage(hotkeyManager.TargetWindowHandle, WinHelper.WM_PASTE, IntPtr.Zero, IntPtr.Zero);
+						hotkeyManager.ResetTargetWindowHandle(); // Reset after use
+					}
+				}
+				else
+				{
+					MessageBox.Show(
+						"Failed to write clip to clipboard. The clipboard may be locked by another application.",
+						"ClipManager",
+						MessageBoxButtons.OK,
+						MessageBoxIcon.Warning
+					);
+				}
+			}
+		}
 
-        /// <summary>
-        /// Shows the search dialog or adds search to popup based on configuration
-        /// </summary>
-        private void ShowSearchDialog(bool ShowClipListMenu)
-        {
-            /*if (ShowClipListMenu)
+		/// <summary>
+		/// Shows the search dialog or adds search to popup based on configuration
+		/// </summary>
+		private void ShowSearchDialog(bool ShowClipListMenu)
+		{
+			/*if (ShowClipListMenu)
             {
                 // Add search item to popup menu
                 ShowClipListMenuWithSearch(true);
@@ -1270,518 +1270,518 @@ namespace ClipManager
                 searchForm.ShowDialog();
             }*/
 
-            if(searchForm != null && searchForm.Visible){
-              return;
-            }
+			if(searchForm != null && searchForm.Visible){
+				return;
+			}
 
-            if(searchForm == null || searchForm.IsDisposed){
-              searchForm = new SearchForm(clipHistory, clipboardWriter);
-              //this.FormClosing += SearchFormOnClosing;              
-            } 
+			if(searchForm == null || searchForm.IsDisposed){
+				searchForm = new SearchForm(clipHistory, clipboardWriter);
+				//this.FormClosing += SearchFormOnClosing;
+			}
 
-            searchForm.ShowInTaskbar = false;
-            searchForm.Show();
-            searchForm.TopMost = true;
-            searchForm.BringToFront();
-            searchForm.Activate();
-            //SetActiveWindow(searchForm.Handle);
-            WinHelper.ForceControlFocus(searchForm);
+			searchForm.ShowInTaskbar = false;
+			searchForm.Show();
+			searchForm.TopMost = true;
+			searchForm.BringToFront();
+			searchForm.Activate();
+			//SetActiveWindow(searchForm.Handle);
+			WinHelper.ForceControlFocus(searchForm);
 
-        }
+		}
 
-        private void SearchFormOnClosing(object sender, FormClosingEventArgs e)
-        {
-            // Cancel the closing event, which prevents the form from being disposed
-            e.Cancel = true; 
+		private void SearchFormOnClosing(object sender, FormClosingEventArgs e)
+		{
+			// Cancel the closing event, which prevents the form from being disposed
+			e.Cancel = true;
 
-            // Hide the form instead of closing it
-            //this.Hide(); 
-        }
+			// Hide the form instead of closing it
+			//this.Hide();
+		}
 
-        /// <summary>
-        /// Performs primary paste operation
-        /// </summary>
-        private void PerformPrimaryPaste()
-        {
-            // Primary paste shows the clip list at cursor position
-            ShowLeftMenu();
-        }
+		/// <summary>
+		/// Performs primary paste operation
+		/// </summary>
+		private void PerformPrimaryPaste()
+		{
+			// Primary paste shows the clip list at cursor position
+			ShowLeftMenu();
+		}
 
-        /// <summary>
-        /// Performs secondary paste operation
-        /// </summary>
-        private void PerformSecondaryPaste()
-        {
-            // Secondary paste shows the clip list at cursor position
-            // ShowClipListMenu();
-            ShowLeftMenuWithSearch(true);
-        }
+		/// <summary>
+		/// Performs secondary paste operation
+		/// </summary>
+		private void PerformSecondaryPaste()
+		{
+			// Secondary paste shows the clip list at cursor position
+			// ShowClipListMenu();
+			ShowLeftMenuWithSearch(true);
+		}
 
-        /// <summary>
-        /// Performs navigate operation
-        /// </summary>
-        private void PerformNavigate()
-        {
-            // Try to get current clipboard content
-            ClipItem currentClip = null;
-            try
-            {
-                currentClip = clipboardMonitor.GetClipboardContent();
-            }
-            catch
-            {
-                // Clipboard access failed, fall through to showing clip list
-            }
+		/// <summary>
+		/// Performs navigate operation
+		/// </summary>
+		private void PerformNavigate()
+		{
+			// Try to get current clipboard content
+			ClipItem currentClip = null;
+			try
+			{
+				currentClip = clipboardMonitor.GetClipboardContent();
+			}
+			catch
+			{
+				// Clipboard access failed, fall through to showing clip list
+			}
 
-            // Check if current clip is text
-            if (currentClip != null && 
-                currentClip.ContentType == ClipContentType.Text && 
-                !string.IsNullOrWhiteSpace(currentClip.TextContent))
-            {
-                string text = currentClip.TextContent.Trim();
-                
-                // Check if it's a valid URL
-                Uri uriResult;
-                if (Uri.TryCreate(text, UriKind.Absolute, out uriResult) &&
-                    (uriResult.Scheme == Uri.UriSchemeHttp || uriResult.Scheme == Uri.UriSchemeHttps))
-                {
-                    try
-                    {
-                        // Navigate to the URL
-                        System.Diagnostics.Process.Start(text);
-                        return; // Exit after successful navigation
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show(
-                            string.Format("Failed to navigate to URL: {0}", ex.Message),
-                            "ClipManager",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Error
-                        );
-                    }
-                }
-                
-                // Check if it's an existing file path
-                if (File.Exists(text))
-                {
-                    try
-                    {
-                        // Open the file with default application
-                        System.Diagnostics.Process.Start(text);
-                        return; // Exit after successful open
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show(
-                            string.Format("Failed to open file: {0}", ex.Message),
-                            "ClipManager",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Error
-                        );
-                    }
-                }
-                
-                // Check if it's an existing directory path
-                if (Directory.Exists(text))
-                {
-                    try
-                    {
-                        // Open the directory in Explorer
-                        System.Diagnostics.Process.Start("explorer.exe", text);
-                        return; // Exit after successful open
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show(
-                            string.Format("Failed to open directory: {0}", ex.Message),
-                            "ClipManager",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Error
-                        );
-                    }
-                }
-                
-                // Check if it's an executable in PATH
-                string executablePath = FindExecutableInPath(text);
-                if (executablePath != null)
-                {
-                    try
-                    {
-                        // Execute the program
-                        System.Diagnostics.Process.Start(executablePath);
-                        return; // Exit after successful execution
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show(
-                            string.Format("Failed to execute: {0}", ex.Message),
-                            "ClipManager",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Error
-                        );
-                    }
-                }
-            }
+			// Check if current clip is text
+			if (currentClip != null &&
+			    currentClip.ContentType == ClipContentType.Text &&
+			    !string.IsNullOrWhiteSpace(currentClip.TextContent))
+			{
+				string text = currentClip.TextContent.Trim();
+				
+				// Check if it's a valid URL
+				Uri uriResult;
+				if (Uri.TryCreate(text, UriKind.Absolute, out uriResult) &&
+				    (uriResult.Scheme == Uri.UriSchemeHttp || uriResult.Scheme == Uri.UriSchemeHttps))
+				{
+					try
+					{
+						// Navigate to the URL
+						System.Diagnostics.Process.Start(text);
+						return; // Exit after successful navigation
+					}
+					catch (Exception ex)
+					{
+						MessageBox.Show(
+							string.Format("Failed to navigate to URL: {0}", ex.Message),
+							"ClipManager",
+							MessageBoxButtons.OK,
+							MessageBoxIcon.Error
+						);
+					}
+				}
+				
+				// Check if it's an existing file path
+				if (File.Exists(text))
+				{
+					try
+					{
+						// Open the file with default application
+						System.Diagnostics.Process.Start(text);
+						return; // Exit after successful open
+					}
+					catch (Exception ex)
+					{
+						MessageBox.Show(
+							string.Format("Failed to open file: {0}", ex.Message),
+							"ClipManager",
+							MessageBoxButtons.OK,
+							MessageBoxIcon.Error
+						);
+					}
+				}
+				
+				// Check if it's an existing directory path
+				if (Directory.Exists(text))
+				{
+					try
+					{
+						// Open the directory in Explorer
+						System.Diagnostics.Process.Start("explorer.exe", text);
+						return; // Exit after successful open
+					}
+					catch (Exception ex)
+					{
+						MessageBox.Show(
+							string.Format("Failed to open directory: {0}", ex.Message),
+							"ClipManager",
+							MessageBoxButtons.OK,
+							MessageBoxIcon.Error
+						);
+					}
+				}
+				
+				// Check if it's an executable in PATH
+				string executablePath = FindExecutableInPath(text);
+				if (executablePath != null)
+				{
+					try
+					{
+						// Execute the program
+						System.Diagnostics.Process.Start(executablePath);
+						return; // Exit after successful execution
+					}
+					catch (Exception ex)
+					{
+						MessageBox.Show(
+							string.Format("Failed to execute: {0}", ex.Message),
+							"ClipManager",
+							MessageBoxButtons.OK,
+							MessageBoxIcon.Error
+						);
+					}
+				}
+			}
 
-            // If not a valid URL, file, or executable, show the clip list
-            ShowLeftMenu();
-        }
+			// If not a valid URL, file, or executable, show the clip list
+			ShowLeftMenu();
+		}
 
-        /// <summary>
-        /// Searches for an executable in the system PATH
-        /// </summary>
-        /// <param name="fileName">The executable name to search for</param>
-        /// <returns>Full path to the executable if found, null otherwise</returns>
-        private string FindExecutableInPath(string fileName)
-        {
-            // If already has an extension, search as-is
-            // Otherwise, try common executable extensions
-            string[] extensions = Path.HasExtension(fileName) 
-                ? new[] { "" } 
-                : new[] { ".exe", ".bat", ".cmd", ".com" };
+		/// <summary>
+		/// Searches for an executable in the system PATH
+		/// </summary>
+		/// <param name="fileName">The executable name to search for</param>
+		/// <returns>Full path to the executable if found, null otherwise</returns>
+		private string FindExecutableInPath(string fileName)
+		{
+			// If already has an extension, search as-is
+			// Otherwise, try common executable extensions
+			string[] extensions = Path.HasExtension(fileName)
+				? new[] { "" }
+				: new[] { ".exe", ".bat", ".cmd", ".com" };
 
-            // Get PATH environment variable
-            string pathEnv = Environment.GetEnvironmentVariable("PATH");
-            if (string.IsNullOrEmpty(pathEnv))
-            {
-                return null;
-            }
+			// Get PATH environment variable
+			string pathEnv = Environment.GetEnvironmentVariable("PATH");
+			if (string.IsNullOrEmpty(pathEnv))
+			{
+				return null;
+			}
 
-            // Split PATH into directories
-            string[] pathDirs = pathEnv.Split(';');
+			// Split PATH into directories
+			string[] pathDirs = pathEnv.Split(';');
 
-            // Search each directory in PATH
-            foreach (string dir in pathDirs)
-            {
-                if (string.IsNullOrWhiteSpace(dir))
-                {
-                    continue;
-                }
+			// Search each directory in PATH
+			foreach (string dir in pathDirs)
+			{
+				if (string.IsNullOrWhiteSpace(dir))
+				{
+					continue;
+				}
 
-                try
-                {
-                    foreach (string ext in extensions)
-                    {
-                        string fullPath = Path.Combine(dir.Trim(), fileName + ext);
-                        if (File.Exists(fullPath))
-                        {
-                            return fullPath;
-                        }
-                    }
-                }
-                catch
-                {
-                    // Skip invalid paths
-                    continue;
-                }
-            }
+				try
+				{
+					foreach (string ext in extensions)
+					{
+						string fullPath = Path.Combine(dir.Trim(), fileName + ext);
+						if (File.Exists(fullPath))
+						{
+							return fullPath;
+						}
+					}
+				}
+				catch
+				{
+					// Skip invalid paths
+					continue;
+				}
+			}
 
-            return null;
-        }
+			return null;
+		}
 
-        /// <summary>
-        /// Performs Google search with auto quotes and auto navigate options
-        /// </summary>
-        private void PerformGoogleSearch()
-        {
-            string searchText = GetSearchText();
+		/// <summary>
+		/// Performs Google search with auto quotes and auto navigate options
+		/// </summary>
+		private void PerformGoogleSearch()
+		{
+			string searchText = GetSearchText();
 
-            if (string.IsNullOrWhiteSpace(searchText))
-            {
-                MessageBox.Show(
-                    "No text available for search. Please copy some text to the clipboard first.",
-                    "ClipManager",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information
-                );
-                return;
-            }
+			if (string.IsNullOrWhiteSpace(searchText))
+			{
+				MessageBox.Show(
+					"No text available for search. Please copy some text to the clipboard first.",
+					"ClipManager",
+					MessageBoxButtons.OK,
+					MessageBoxIcon.Information
+				);
+				return;
+			}
 
-            // Apply auto quotes if enabled
-            if (config.GoogleSearchAutoQuotes)
-            {
-                searchText = "\"" + searchText + "\"";
-            }
+			// Apply auto quotes if enabled
+			if (config.GoogleSearchAutoQuotes)
+			{
+				searchText = "\"" + searchText + "\"";
+			}
 
-            // Construct Google search URL
-            string encodedSearchText = Uri.EscapeDataString(searchText);
-            string searchUrl = string.Format("https://www.google.com/search?q={0}", encodedSearchText);
+			// Construct Google search URL
+			string encodedSearchText = Uri.EscapeDataString(searchText);
+			string searchUrl = string.Format("https://www.google.com/search?q={0}", encodedSearchText);
 
-            try
-            {
-                if (config.GoogleSearchAutoNavigate)
-                {
-                    // Auto navigate: Launch browser with search URL
-                    System.Diagnostics.Process.Start(searchUrl);
-                }
-                else
-                {
-                    // No auto navigate: Copy search URL to clipboard
-                    Clipboard.SetText(searchUrl);
-                    
-                    // Show notification
-                    trayIcon.ShowBalloonTip(
-                        2000,
-                        "ClipManager",
-                        "Search URL copied to clipboard.",
-                        ToolTipIcon.Info
-                    );
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(
-                    string.Format("Failed to perform Google search: {0}", ex.Message),
-                    "ClipManager",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error
-                );
-            }
-        }
+			try
+			{
+				if (config.GoogleSearchAutoNavigate)
+				{
+					// Auto navigate: Launch browser with search URL
+					System.Diagnostics.Process.Start(searchUrl);
+				}
+				else
+				{
+					// No auto navigate: Copy search URL to clipboard
+					Clipboard.SetText(searchUrl);
+					
+					// Show notification
+					trayIcon.ShowBalloonTip(
+						2000,
+						"ClipManager",
+						"Search URL copied to clipboard.",
+						ToolTipIcon.Info
+					);
+				}
+			}
+			catch (Exception ex)
+			{
+				MessageBox.Show(
+					string.Format("Failed to perform Google search: {0}", ex.Message),
+					"ClipManager",
+					MessageBoxButtons.OK,
+					MessageBoxIcon.Error
+				);
+			}
+		}
 
-        /// <summary>
-        /// Performs online search using current clipboard content or most recent clip
-        /// </summary>
-        private void PerformOnlineSearch()
-        {
-            string searchText = GetSearchText();
+		/// <summary>
+		/// Performs online search using current clipboard content or most recent clip
+		/// </summary>
+		private void PerformOnlineSearch()
+		{
+			string searchText = GetSearchText();
 
-            if (string.IsNullOrWhiteSpace(searchText))
-            {
-                MessageBox.Show(
-                    "No text available for search. Please copy some text to the clipboard first.",
-                    "ClipManager",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information
-                );
-                return;
-            }
+			if (string.IsNullOrWhiteSpace(searchText))
+			{
+				MessageBox.Show(
+					"No text available for search. Please copy some text to the clipboard first.",
+					"ClipManager",
+					MessageBoxButtons.OK,
+					MessageBoxIcon.Information
+				);
+				return;
+			}
 
-            // Construct Google search URL
-            string encodedSearchText = Uri.EscapeDataString(searchText);
-            string searchUrl = string.Format("https://www.google.com/search?q={0}", encodedSearchText);
+			// Construct Google search URL
+			string encodedSearchText = Uri.EscapeDataString(searchText);
+			string searchUrl = string.Format("https://www.google.com/search?q={0}", encodedSearchText);
 
-            try
-            {
-                // Launch browser with search URL
-                System.Diagnostics.Process.Start(searchUrl);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(
-                    string.Format("Failed to launch browser: {0}", ex.Message),
-                    "ClipManager",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error
-                );
-            }
-        }
+			try
+			{
+				// Launch browser with search URL
+				System.Diagnostics.Process.Start(searchUrl);
+			}
+			catch (Exception ex)
+			{
+				MessageBox.Show(
+					string.Format("Failed to launch browser: {0}", ex.Message),
+					"ClipManager",
+					MessageBoxButtons.OK,
+					MessageBoxIcon.Error
+				);
+			}
+		}
 
-        /// <summary>
-        /// Gets text for online search from current clipboard or most recent clip
-        /// </summary>
-        /// <returns>Text to search for, or null if no text available</returns>
-        private string GetSearchText()
-        {
-            // First, try to get current clipboard content
-            try
-            {
-                ClipItem currentClip = clipboardMonitor.GetClipboardContent();
-                if (currentClip != null && currentClip.ContentType == ClipContentType.Text)
-                {
-                    return currentClip.TextContent;
-                }
-            }
-            catch
-            {
-                // Clipboard access failed, fall through to history
-            }
+		/// <summary>
+		/// Gets text for online search from current clipboard or most recent clip
+		/// </summary>
+		/// <returns>Text to search for, or null if no text available</returns>
+		private string GetSearchText()
+		{
+			// First, try to get current clipboard content
+			try
+			{
+				ClipItem currentClip = clipboardMonitor.GetClipboardContent();
+				if (currentClip != null && currentClip.ContentType == ClipContentType.Text)
+				{
+					return currentClip.TextContent;
+				}
+			}
+			catch
+			{
+				// Clipboard access failed, fall through to history
+			}
 
-            // If clipboard is empty or contains non-text, try most recent text clip from history
-            var clips = clipHistory.GetClips();
-            foreach (var clip in clips)
-            {
-                if (clip.ContentType == ClipContentType.Text && !string.IsNullOrWhiteSpace(clip.TextContent))
-                {
-                    return clip.TextContent;
-                }
-            }
+			// If clipboard is empty or contains non-text, try most recent text clip from history
+			var clips = clipHistory.GetClips();
+			foreach (var clip in clips)
+			{
+				if (clip.ContentType == ClipContentType.Text && !string.IsNullOrWhiteSpace(clip.TextContent))
+				{
+					return clip.TextContent;
+				}
+			}
 
-            return null;
-        }
+			return null;
+		}
 
-        /// <summary>
-        /// Refreshes the system tray icon based on current configuration
-        /// </summary>
-        private void RefreshTrayIcon()
-        {
-            if (trayIcon == null)
-            {
-                return;
-            }
+		/// <summary>
+		/// Refreshes the system tray icon based on current configuration
+		/// </summary>
+		private void RefreshTrayIcon()
+		{
+			if (trayIcon == null)
+			{
+				return;
+			}
 
-            // Update icon visibility
-            trayIcon.Visible = config.ShowTrayIcon;
+			// Update icon visibility
+			trayIcon.Visible = config.ShowTrayIcon;
 
-            // Update icon image if visible
-            if (config.ShowTrayIcon)
-            {
-                try
-                {
-                    Icon newIcon = IconManager.GetIcon(config.SelectedTrayIconIndex);
-                    if (newIcon != null)
-                    {
-                        trayIcon.Icon = newIcon;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show("Failed to update tray icon: {0}", ex.Message);
-                    // Keep existing icon on error
-                }
-            }
-        }
+			// Update icon image if visible
+			if (config.ShowTrayIcon)
+			{
+				try
+				{
+					Icon newIcon = IconManager.GetIcon(config.SelectedTrayIconIndex);
+					if (newIcon != null)
+					{
+						trayIcon.Icon = newIcon;
+					}
+				}
+				catch (Exception ex)
+				{
+					MessageBox.Show("Failed to update tray icon: {0}", ex.Message);
+					// Keep existing icon on error
+				}
+			}
+		}
 
-        /// <summary>
-        /// Handles configuration menu item click
-        /// </summary>
-        private void ConfigItem_Click(object sender, EventArgs e)
-        {
-            // Show configuration dialog
-            ConfigurationForm configForm = new ConfigurationForm(config, configManager, clipHistory);
-            DialogResult result = configForm.ShowDialog();
+		/// <summary>
+		/// Handles configuration menu item click
+		/// </summary>
+		private void ConfigItem_Click(object sender, EventArgs e)
+		{
+			// Show configuration dialog
+			ConfigurationForm configForm = new ConfigurationForm(config, configManager, clipHistory);
+			DialogResult result = configForm.ShowDialog();
 
-            if (result == DialogResult.OK)
-            {
-                // Reload configuration
-                string errorMessage;
-                config = configManager.Load(out errorMessage);
-                
-                // Display error message if load failed
-                if (!string.IsNullOrEmpty(errorMessage))
-                {
-                    MessageBox.Show(
-                        errorMessage,
-                        "Configuration Load Error",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning
-                    );
-                }
+			if (result == DialogResult.OK)
+			{
+				// Reload configuration
+				string errorMessage;
+				config = configManager.Load(out errorMessage);
+				
+				// Display error message if load failed
+				if (!string.IsNullOrEmpty(errorMessage))
+				{
+					MessageBox.Show(
+						errorMessage,
+						"Configuration Load Error",
+						MessageBoxButtons.OK,
+						MessageBoxIcon.Warning
+					);
+				}
 
-                // Update clipboard history max count
-                clipHistory.SetMaxClipCount(config.MaxClipCount);
+				// Update clipboard history max count
+				clipHistory.SetMaxClipCount(config.MaxClipCount);
 
-                // Update system tray icon visibility and selection
-                RefreshTrayIcon();
+				// Update system tray icon visibility and selection
+				RefreshTrayIcon();
 
-                // Update history manager with new configuration
-                historyManager = new HistoryManager(clipSetManager, config);
+				// Update history manager with new configuration
+				historyManager = new HistoryManager(clipSetManager, config);
 
-                // Re-register hotkeys with new configuration
-                if (hotkeyManager != null)
-                {
-                    hotkeyManager.UnregisterAll();
-                    hotkeyManager.Dispose();
-                }
-                InitializeHotkeys();
+				// Re-register hotkeys with new configuration
+				if (hotkeyManager != null)
+				{
+					hotkeyManager.UnregisterAll();
+					hotkeyManager.Dispose();
+				}
+				InitializeHotkeys();
 
-                // Show success message
-                trayIcon.ShowBalloonTip(
-                    2000,
-                    "ClipManager",
-                    "Configuration saved successfully.",
-                    ToolTipIcon.Info
-                );
-            }
-            else if (result == DialogResult.Abort)
-            {
-                // Exit ClipX was clicked - close the application
-                //this.Close();
-            }
-        }
+				// Show success message
+				trayIcon.ShowBalloonTip(
+					2000,
+					"ClipManager",
+					"Configuration saved successfully.",
+					ToolTipIcon.Info
+				);
+			}
+			else if (result == DialogResult.Abort)
+			{
+				// Exit ClipX was clicked - close the application
+				//this.Close();
+			}
+		}
 
-        /// <summary>
-        /// Handles manage menu item click
-        /// </summary>
-        private void AddFixedItem_Click(object sender, EventArgs e)
-        {
+		/// <summary>
+		/// Handles manage menu item click
+		/// </summary>
+		private void AddFixedItem_Click(object sender, EventArgs e)
+		{
 
-              if (addFixedItemDialog == null){
-                    addFixedItemDialog = new AddFixedItemDialog(clipHistory);
-              }
+			if (addFixedItemDialog == null){
+				addFixedItemDialog = new AddFixedItemDialog(clipHistory);
+			}
 
-              addFixedItemDialog.Show();
-              addFixedItemDialog.BringToFront();
-        }
+			addFixedItemDialog.Show();
+			addFixedItemDialog.BringToFront();
+		}
 
-        /// <summary>
-        /// Handles manage menu item click
-        /// </summary>
-        private void ManageFixedItems_Click(object sender, EventArgs e)
-        {
-          
-              if (manageFixedItemsDialog == null){
-                    manageFixedItemsDialog = new ManageFixedItemsDialog(clipHistory);
-              }
-              
-              manageFixedItemsDialog.Show();
-              manageFixedItemsDialog.BringToFront();
-        }
+		/// <summary>
+		/// Handles manage menu item click
+		/// </summary>
+		private void ManageFixedItems_Click(object sender, EventArgs e)
+		{
+			
+			if (manageFixedItemsDialog == null){
+				manageFixedItemsDialog = new ManageFixedItemsDialog(clipHistory);
+			}
+			
+			manageFixedItemsDialog.Show();
+			manageFixedItemsDialog.BringToFront();
+		}
 
-        /// <summary>
-        /// Handles manage menu item click
-        /// </summary>
-        private void ManageItem_Click(object sender, EventArgs e)
-        {
-            ShowSearchDialog(false);
-        }
+		/// <summary>
+		/// Handles manage menu item click
+		/// </summary>
+		private void ManageItem_Click(object sender, EventArgs e)
+		{
+			ShowSearchDialog(false);
+		}
 
-        /// <summary>
-        /// Handles save clip set menu item click
-        /// </summary>
-        private void SaveClipSetItem_Click(object sender, EventArgs e)
-        {
-            // Get current clips from history
-            var clips = clipHistory.GetClips();
+		/// <summary>
+		/// Handles save clip set menu item click
+		/// </summary>
+		private void SaveClipSetItem_Click(object sender, EventArgs e)
+		{
+			// Get current clips from history
+			var clips = clipHistory.GetClips();
 
-            if (clips.Count == 0)
-            {
-                MessageBox.Show(
-                    "No clips available to save. Please copy some content to the clipboard first.",
-                    "ClipManager",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information
-                );
-                return;
-            }
+			if (clips.Count == 0)
+			{
+				MessageBox.Show(
+					"No clips available to save. Please copy some content to the clipboard first.",
+					"ClipManager",
+					MessageBoxButtons.OK,
+					MessageBoxIcon.Information
+				);
+				return;
+			}
 
-            // Show save file dialog
-            SaveFileDialog saveDialog = new SaveFileDialog();
-            saveDialog.Title = "Save Clip Set";
-            saveDialog.Filter = "Clip Set Files (*.xml)|*.xml|All Files (*.*)|*.*";
-            saveDialog.DefaultExt = "xml";
-            saveDialog.InitialDirectory = clipSetManager.GetDefaultClipSetPath();
-            saveDialog.FileName = "ClipSet_" + DateTime.Now.ToString("yyyyMMdd_HHmmss");
+			// Show save file dialog
+			SaveFileDialog saveDialog = new SaveFileDialog();
+			saveDialog.Title = "Save Clip Set";
+			saveDialog.Filter = "Clip Set Files (*.xml)|*.xml|All Files (*.*)|*.*";
+			saveDialog.DefaultExt = "xml";
+			saveDialog.InitialDirectory = clipSetManager.GetDefaultClipSetPath();
+			saveDialog.FileName = "ClipSet_" + DateTime.Now.ToString("yyyyMMdd_HHmmss");
 
-            DialogResult result = saveDialog.ShowDialog();
+			DialogResult result = saveDialog.ShowDialog();
 
-            if (result == DialogResult.OK)
-            {
-                // Save the clip set
-                bool success = clipSetManager.SaveClipSet(saveDialog.FileName, clips);
+			if (result == DialogResult.OK)
+			{
+				// Save the clip set
+				bool success = clipSetManager.SaveClipSet(saveDialog.FileName, clips);
 
-                if (!success)
-                {
-                    MessageBox.Show(
-                        "Failed to save clip set. Please check the file path and try again.",
-                        "ClipManager",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Error
-                    );
-                }
+				if (!success)
+				{
+					MessageBox.Show(
+						"Failed to save clip set. Please check the file path and try again.",
+						"ClipManager",
+						MessageBoxButtons.OK,
+						MessageBoxIcon.Error
+					);
+				}
 
-                /*if (success)
+				/*if (success)
                 {
                     MessageBox.Show(
                         "Clip set saved successfully.",
@@ -1799,374 +1799,381 @@ namespace ClipManager
                         MessageBoxIcon.Error
                     );
                 }*/
-            }
-        }
+			}
+		}
 
-        /// <summary>
-        /// Handles load clip set menu item click
-        /// </summary>
-        private void LoadClipSetItem_Click(object sender, EventArgs e)
-        {
-            // Show open file dialog
-            OpenFileDialog openDialog = new OpenFileDialog();
-            openDialog.Title = "Load Clip Set";
-            openDialog.Filter = "Clip Set Files (*.xml)|*.xml|All Files (*.*)|*.*";
-            openDialog.DefaultExt = "xml";
-            openDialog.InitialDirectory = clipSetManager.GetDefaultClipSetPath();
+		/// <summary>
+		/// Handles load clip set menu item click
+		/// </summary>
+		private void LoadClipSetItem_Click(object sender, EventArgs e)
+		{
+			// Show open file dialog
+			OpenFileDialog openDialog = new OpenFileDialog();
+			openDialog.Title = "Load Clip Set";
+			openDialog.Filter = "Clip Set Files (*.xml)|*.xml|All Files (*.*)|*.*";
+			openDialog.DefaultExt = "xml";
+			openDialog.InitialDirectory = clipSetManager.GetDefaultClipSetPath();
 
-            DialogResult result = openDialog.ShowDialog();
+			DialogResult result = openDialog.ShowDialog();
 
-            if (result == DialogResult.OK)
-            {
-                // Load the clip set
-                ClipSet clipSet = clipSetManager.LoadClipSet(openDialog.FileName);
+			if (result == DialogResult.OK)
+			{
+				// Load the clip set
+				ClipSet clipSet = clipSetManager.LoadClipSet(openDialog.FileName);
 				
-                if (clipSet != null)
-                {
-                    // Replace current history with loaded clips
-                    clipHistory.Clear();
-                    
-                    foreach (var clip in clipSet.Clips)
-                    {
-                        clipHistory.AddClip(clip);
-                    }
+				if (clipSet != null)
+				{
+					// Replace current history with loaded clips
+					clipHistory.Clear();
+					
+					foreach (var clip in clipSet.Clips)
+					{
+						clipHistory.AddClip(clip);
+					}
 
-                    /*MessageBox.Show(
+					/*MessageBox.Show(
                         string.Format("Clip set loaded successfully. {0} clips restored.", loadedClips.Count),
                         "ClipManager",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Information
                     );*/
-                }
-                else
-                {
-                    MessageBox.Show(
-                        "Failed to load clip set. The file may be corrupted or in an invalid format.",
-                        "ClipManager",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Error
-                    );
-                }
-            }
-        }
+				}
+				else
+				{
+					MessageBox.Show(
+						"Failed to load clip set. The file may be corrupted or in an invalid format.",
+						"ClipManager",
+						MessageBoxButtons.OK,
+						MessageBoxIcon.Error
+					);
+				}
+			}
+		}
 
-        private void SelectFirstClip()
-        {
-            if(clipHistory.Count > 0){
+		private void SelectFirstClip()
+		{
+			if(clipHistory.Count > 0){
 
-                bool success = clipboardWriter.WriteToClipboard(clipHistory.GetClip(0));
+				bool success = clipboardWriter.WriteToClipboard(clipHistory.GetClip(0));
 
-                if (!success)
-                {
-                    MessageBox.Show(
-                        "Failed to write clip to clipboard. The clipboard may be locked by another application.",
-                        "ClipManager",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning
-                    );
-                }
-            }
-        }
+				if (!success)
+				{
+					MessageBox.Show(
+						"Failed to write clip to clipboard. The clipboard may be locked by another application.",
+						"ClipManager",
+						MessageBoxButtons.OK,
+						MessageBoxIcon.Warning
+					);
+				}
+			}
+		}
 
-        /// <summary>
-        /// Handles clear all bitmaps menu item click
-        /// </summary>
-        private void ClearBitmapsItem_Click(object sender, EventArgs e)
-        {
-            // Confirm with user before clearing
-            DialogResult result = MessageBox.Show(
-                "Are you sure you want to clear all bitmap entries from the clipboard history?",
-                "Clear All Bitmaps",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question
-            );
+		/// <summary>
+		/// Handles clear all bitmaps menu item click
+		/// </summary>
+		private void ClearBitmapsItem_Click(object sender, EventArgs e)
+		{
+			// Confirm with user before clearing
+			DialogResult result = MessageBox.Show(
+				"Are you sure you want to clear all bitmap entries from the clipboard history?",
+				"Clear All Bitmaps",
+				MessageBoxButtons.YesNo,
+				MessageBoxIcon.Question
+			);
 
-            if (result == DialogResult.Yes)
-            {
-                // Remove all bitmap clips from history
-                int removedCount = clipHistory.RemoveClipsByType(ClipContentType.Bitmap);
-                this.SelectFirstClip();
-                
-                /*MessageBox.Show(
+			if (result == DialogResult.Yes)
+			{
+				// Remove all bitmap clips from history
+				int removedCount = clipHistory.RemoveClipsByType(ClipContentType.Bitmap);
+				this.SelectFirstClip();
+				
+				/*MessageBox.Show(
                     string.Format("{0} bitmap(s) removed from clipboard history.", removedCount),
                     "ClipManager",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information
                 );*/
-            }
-        }
+			}
+		}
 
-        /// <summary>
-        /// Handles clear all file entries menu item click
-        /// </summary>
-        private void ClearFileEntriesItem_Click(object sender, EventArgs e)
-        {
-            // Confirm with user before clearing
-            DialogResult result = MessageBox.Show(
-                "Are you sure you want to clear all file list entries from the clipboard history?",
-                "Clear All File Entries",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question
-            );
+		/// <summary>
+		/// Handles clear all file entries menu item click
+		/// </summary>
+		private void ClearFileEntriesItem_Click(object sender, EventArgs e)
+		{
+			// Confirm with user before clearing
+			DialogResult result = MessageBox.Show(
+				"Are you sure you want to clear all file list entries from the clipboard history?",
+				"Clear All File Entries",
+				MessageBoxButtons.YesNo,
+				MessageBoxIcon.Question
+			);
 
-            if (result == DialogResult.Yes)
-            {
-                // Remove all file list clips from history
-                int removedCount = clipHistory.RemoveClipsByType(ClipContentType.FileList);
-                this.SelectFirstClip();
+			if (result == DialogResult.Yes)
+			{
+				// Remove all file list clips from history
+				int removedCount = clipHistory.RemoveClipsByType(ClipContentType.FileList);
+				this.SelectFirstClip();
 
-                /*MessageBox.Show(
+				/*MessageBox.Show(
                     string.Format("{0} file entry(s) removed from clipboard history.", removedCount),
                     "ClipManager",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information
                 );*/
-            }
-        }
+			}
+		}
 
-        /// <summary>
-        /// Handles clear all empty entries menu item click
-        /// </summary>
-        private void ClearEmptyEntriesItem_Click(object sender, EventArgs e)
-        {
-            // Confirm with user before clearing
-            DialogResult result = MessageBox.Show(
-                "Are you sure you want to clear all empty entries from the clipboard history?",
-                "Clear All Empty Entries",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question
-            );
+		/// <summary>
+		/// Handles clear all empty entries menu item click
+		/// </summary>
+		private void ClearEmptyEntriesItem_Click(object sender, EventArgs e)
+		{
+			// Confirm with user before clearing
+			DialogResult result = MessageBox.Show(
+				"Are you sure you want to clear all empty entries from the clipboard history?",
+				"Clear All Empty Entries",
+				MessageBoxButtons.YesNo,
+				MessageBoxIcon.Question
+			);
 
-            if (result == DialogResult.Yes)
-            {
-                // Remove all empty clips from history
-                int removedCount = clipHistory.RemoveEmptyClips();
-                this.SelectFirstClip();
-                
-                /*MessageBox.Show(
+			if (result == DialogResult.Yes)
+			{
+				// Remove all empty clips from history
+				int removedCount = clipHistory.RemoveEmptyClips();
+				this.SelectFirstClip();
+				
+				/*MessageBox.Show(
                     string.Format("{0} empty entry(s) removed from clipboard history.", removedCount),
                     "ClipManager",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information
                 );*/
-            }
-        }
+			}
+		}
 
-        /// <summary>
-        /// Handles exit menu item click
-        /// </summary>
-        private void ExitItem_Click(object sender, EventArgs e)
-        {
-            // Close the form, which will trigger OnFormClosing for cleanup
-            //this.Close();
-            Application.Exit();
-        }
+		/// <summary>
+		/// Handles exit menu item click
+		/// </summary>
+		private void ExitItem_Click(object sender, EventArgs e)
+		{
+			// Close the form, which will trigger OnFormClosing for cleanup
+			//this.Close();
+			Application.Exit();
+		}
 
-        /// <summary>
-        /// Calculates the popup position based on configuration settings
-        /// </summary>
-        /// <param name="menuSize">The size of the menu to be displayed</param>
-        /// <returns>The screen coordinates where the menu should appear</returns>
-        private Point CalculatePopupPosition(Size menuSize)
-        {
-            Point position = Point.Empty;
+		/// <summary>
+		/// Calculates the popup position based on configuration settings
+		/// </summary>
+		/// <param name="menuSize">The size of the menu to be displayed</param>
+		/// <returns>The screen coordinates where the menu should appear</returns>
+		private Point CalculatePopupPosition(Size menuSize)
+		{
+			Point position = Point.Empty;
 
-            // Try caret position first if enabled
-            if (config.UseCaretPosition)
-            {
-                Point caretPosition;
-                if (CaretPositionDetector.TryGetCaretPosition(out caretPosition))
-                {
-                    position = caretPosition;
-                    // Adjust for screen bounds and return
-                    return AdjustPositionForScreenBounds(position, menuSize);
-                }
-                // If caret detection fails, fall through to configured position
-            }
+			// Try caret position first if enabled
+			if (config.UseCaretPosition)
+			{
+				Point caretPosition;
+				if (CaretPositionDetector.TryGetCaretPosition(out caretPosition))
+				{
+					position = caretPosition;
+					// Adjust for screen bounds and return
+					return AdjustPositionForScreenBounds(position, menuSize);
+				}
+				// If caret detection fails, fall through to configured position
+			}
 
-            // Use configured position mode
-            if (config.PopupPositionMode == PopupPosition.MousePosition)
-            {
-                // Get current mouse cursor position
-                position = Control.MousePosition;
-            }
-            else if (config.PopupPositionMode == PopupPosition.ScreenCorner)
-            {
-                // Get screen corner position based on configuration
-                position = GetScreenCornerPosition(config.PopupScreenCorner);
-            }
+			// Use configured position mode
+			if (config.PopupPositionMode == PopupPosition.MousePosition)
+			{
+				// Get current mouse cursor position
+				position = Control.MousePosition;
+			}
+			else if (config.PopupPositionMode == PopupPosition.ScreenCorner)
+			{
+				// Get screen corner position based on configuration
+				position = GetScreenCornerPosition(config.PopupScreenCorner);
+			}
 
-            // Adjust position to keep menu on screen
-            return AdjustPositionForScreenBounds(position, menuSize);
-        }
+			// Adjust position to keep menu on screen
+			return AdjustPositionForScreenBounds(position, menuSize);
+		}
 
-        /// <summary>
-        /// Gets the screen coordinates for a specific screen corner
-        /// </summary>
-        /// <param name="corner">The screen corner to get coordinates for</param>
-        /// <returns>The screen coordinates of the specified corner</returns>
-        private Point GetScreenCornerPosition(ScreenCorner corner)
-        {
-            // Get the working area of the primary screen (excludes taskbar)
-            Rectangle workingArea = Screen.PrimaryScreen.WorkingArea;
+		/// <summary>
+		/// Gets the screen coordinates for a specific screen corner
+		/// </summary>
+		/// <param name="corner">The screen corner to get coordinates for</param>
+		/// <returns>The screen coordinates of the specified corner</returns>
+		private Point GetScreenCornerPosition(ScreenCorner corner)
+		{
+			// Get the working area of the primary screen (excludes taskbar)
+			Rectangle workingArea = Screen.PrimaryScreen.WorkingArea;
 
-            switch (corner)
-            {
-                case ScreenCorner.TopLeft:
-                    return new Point(workingArea.Left, workingArea.Top);
+			switch (corner)
+			{
+				case ScreenCorner.TopLeft:
+					return new Point(workingArea.Left, workingArea.Top);
 
-                case ScreenCorner.TopRight:
-                    return new Point(workingArea.Right, workingArea.Top);
+				case ScreenCorner.TopRight:
+					return new Point(workingArea.Right, workingArea.Top);
 
-                case ScreenCorner.BottomLeft:
-                    return new Point(workingArea.Left, workingArea.Bottom);
+				case ScreenCorner.BottomLeft:
+					return new Point(workingArea.Left, workingArea.Bottom);
 
-                case ScreenCorner.BottomRight:
-                    return new Point(workingArea.Right, workingArea.Bottom);
+				case ScreenCorner.BottomRight:
+					return new Point(workingArea.Right, workingArea.Bottom);
 
-                default:
-                    // Default to top-left if unknown corner
-                    return new Point(workingArea.Left, workingArea.Top);
-            }
-        }
+				default:
+					// Default to top-left if unknown corner
+					return new Point(workingArea.Left, workingArea.Top);
+			}
+		}
 
-        /// <summary>
-        /// Adjusts menu position to ensure it stays within screen bounds
-        /// </summary>
-        /// <param name="position">The desired menu position</param>
-        /// <param name="menuSize">The size of the menu</param>
-        /// <returns>Adjusted position that keeps menu fully visible on screen</returns>
-        private Point AdjustPositionForScreenBounds(Point position, Size menuSize)
-        {
-            // Get the screen that contains the position point
-            Screen screen = Screen.FromPoint(position);
-            Rectangle workingArea = screen.WorkingArea;
+		/// <summary>
+		/// Adjusts menu position to ensure it stays within screen bounds
+		/// </summary>
+		/// <param name="position">The desired menu position</param>
+		/// <param name="menuSize">The size of the menu</param>
+		/// <returns>Adjusted position that keeps menu fully visible on screen</returns>
+		private Point AdjustPositionForScreenBounds(Point position, Size menuSize)
+		{
+			// Get the screen that contains the position point
+			Screen screen = Screen.FromPoint(position);
+			Rectangle workingArea = screen.WorkingArea;
 
-            // Calculate the menu bounds if placed at the desired position
-            Rectangle menuBounds = new Rectangle(position, menuSize);
+			// Calculate the menu bounds if placed at the desired position
+			Rectangle menuBounds = new Rectangle(position, menuSize);
 
-            // Adjust X coordinate if menu extends beyond right edge
-            if (menuBounds.Right > workingArea.Right)
-            {
-                position.X = workingArea.Right - menuSize.Width;
-            }
+			// Adjust X coordinate if menu extends beyond right edge
+			if (menuBounds.Right > workingArea.Right)
+			{
+				position.X = workingArea.Right - menuSize.Width;
+			}
 
-            // Adjust X coordinate if menu extends beyond left edge
-            if (position.X < workingArea.Left)
-            {
-                position.X = workingArea.Left;
-            }
+			// Adjust X coordinate if menu extends beyond left edge
+			if (position.X < workingArea.Left)
+			{
+				position.X = workingArea.Left;
+			}
 
-            // Adjust Y coordinate if menu extends beyond bottom edge
-            if (menuBounds.Bottom > workingArea.Bottom)
-            {
-                position.Y = workingArea.Bottom - menuSize.Height;
-            }
+			// Adjust Y coordinate if menu extends beyond bottom edge
+			if (menuBounds.Bottom > workingArea.Bottom)
+			{
+				position.Y = workingArea.Bottom - menuSize.Height;
+			}
 
-            // Adjust Y coordinate if menu extends beyond top edge
-            if (position.Y < workingArea.Top)
-            {
-                position.Y = workingArea.Top;
-            }
+			// Adjust Y coordinate if menu extends beyond top edge
+			if (position.Y < workingArea.Top)
+			{
+				position.Y = workingArea.Top;
+			}
 
-            return position;
-        }
+			return position;
+		}
 
-        /// <summary>
-        /// Auto-saves clipboard history using HistoryManager
-        /// </summary>
-        private void AutoSaveHistory()
-        {
-            try
-            {
-                historyManager.SaveHistory(clipHistory);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Error during auto-save: {0}", ex.Message);
-                // Continue - not a critical error
-            }
-        }
+		/// <summary>
+		/// Auto-saves clipboard history using HistoryManager
+		/// </summary>
+		private void AutoSaveHistory()
+		{
+			try
+			{
+				historyManager.SaveHistory(clipHistory);
+			}
+			catch (Exception ex)
+			{
+				MessageBox.Show("Error during auto-save: {0}", ex.Message);
+				// Continue - not a critical error
+			}
+		}
 
-        /// <summary>
-        /// Handles auto-save event triggered every 10 clipboard changes
-        /// </summary>
-        private void ClipHistory_AutoSaveRequested(object sender, EventArgs e)
-        {
-            AutoSaveHistory();
-        }
+		/// <summary>
+		/// Handles auto-save event triggered every 10 clipboard changes
+		/// </summary>
+		private void ClipHistory_AutoSaveRequested(object sender, EventArgs e)
+		{
+			AutoSaveHistory();
+		}
 
-        /// <summary>
-        /// Cleanup resources when form is closing
-        /// </summary>
-        /*protected override void OnFormClosing(FormClosingEventArgs e)
+		/// <summary>
+		/// Cleanup resources when form is closing
+		/// </summary>
+		/*protected override void OnFormClosing(FormClosingEventArgs e)
         {
 
         }*/
 
-        // This method automatically runs during Application.Exit()
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing)
-            {
-                // 1. Run your custom cleanup code first
-            }
+		// This method automatically runs during Application.Exit()
+		protected override void Dispose(bool disposing)
+		{
+			if (disposing)
+			{
+				// 1. Run your custom cleanup code first
+			}
 
-            // 3. Let the base class finish disposal
-            base.Dispose(disposing);
-        }
+			// 3. Let the base class finish disposal
+			base.Dispose(disposing);
+		}
 
 		private void OnSessionEnding(object sender, SessionEndingEventArgs e)
 		{
-		    // The user is logging off or shutting down the system
-		    AutoSaveHistory();
+			// The user is logging off or shutting down the system
+			OnApplicationExit(e, EventArgs.Empty);
 		}
 
-	    private void OnApplicationExit(object sender, EventArgs e)
-	    {
-            // Stop and dispose timer
-            if (menuCloseTimer != null)
-            {
-                menuCloseTimer.Stop();
-                menuCloseTimer.Dispose();
-            }
+		private bool _isCleanedUp = false;
+		readonly Object locker = new Object();
+		
+		private void OnApplicationExit(object sender, EventArgs e)
+		{
+			
+			lock (locker) {
+				if (_isCleanedUp)
+					return;
+				_isCleanedUp = true;
+				
+				// Stop and dispose timer
+				if (menuCloseTimer != null) {
+					menuCloseTimer.Stop();
+					menuCloseTimer.Dispose();
+				}
 
-            // Auto-save history before exit
-            AutoSaveHistory();
-            
-            // Stop clipboard monitoring
-            if (clipboardMonitor != null)
-            {
-                clipboardMonitor.StopMonitoring();
-                clipboardMonitor.Dispose();
-            }
+				// Auto-save history before exit
+				AutoSaveHistory();
+				
+				// Stop clipboard monitoring
+				if (clipboardMonitor != null) {
+					clipboardMonitor.StopMonitoring();
+					clipboardMonitor.Dispose();
+				}
 
-            // Unregister hotkeys
-            if (hotkeyManager != null)
-            {
-                hotkeyManager.UnregisterAll();
-                hotkeyManager.Dispose();
-            }
+				// Unregister hotkeys
+				if (hotkeyManager != null) {
+					hotkeyManager.UnregisterAll();
+					hotkeyManager.Dispose();
+				}
 
-            // Hide and dispose tray icon
-            if (trayIcon != null)
-            {
-                trayIcon.Visible = false;
-                trayIcon.Dispose();
-            }
+				// Hide and dispose tray icon
+				if (trayIcon != null) {
+					trayIcon.Visible = false;
+					trayIcon.Dispose();
+				}
 
-            // Hide and dispose searchForm
-            if (searchForm != null)
-            {
-                searchForm.Visible = false;
-                searchForm.Dispose();
-            }
+				// Hide and dispose searchForm
+				if (searchForm != null) {
+					searchForm.Visible = false;
+					searchForm.Dispose();
+				}
 
-            System.Diagnostics.Debug.WriteLine("Exit app...");
-            //System.Threading.Thread.Sleep(10000);
+				System.Diagnostics.Debug.WriteLine("Exit app...");
+				//System.Threading.Thread.Sleep(10000);
 
-            // Ensure application exits
-            Application.Exit();
-	    }
-    }
+				// Ensure application exits
+				Application.Exit();
+			}
+			
+
+		}
+	}
 }
