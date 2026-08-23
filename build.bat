@@ -14,11 +14,12 @@ taskkill /F /IM ClipManager.exe /T
 
 REM Compile all C# files
 :: /p:Platform="Any CPU" Specifies the target platform (e.g., x64, x86).
-%MSBUILD_PATH% ClipManager.sln /p:Configuration=Release /t:Rebuild /m
+%MSBUILD_PATH% src/ClipManager.sln /p:Configuration=Release /t:Rebuild /m /property:WarningLevel=2;OutDir="./"
 ::/p:FrameworkPathOverride="C:\Windows\Microsoft.NET\Framework\v4.0.30319"
 
 if %ERRORLEVEL% EQU 0 (
     echo Build successful! Output: ClipManager.exe
+    copy src\ClipManager.exe ClipManager.exe
 ) else (
     echo Build failed with error code %ERRORLEVEL%
     exit /b %ERRORLEVEL%

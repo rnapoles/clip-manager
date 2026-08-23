@@ -1,0 +1,110 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <AppDesignerFolder>WinForms\AssemblyInfo</AppDesignerFolder>
+    <RootNamespace>ClipManager</RootNamespace>
+    <AssemblyName>ClipManager</AssemblyName>
+    <TargetFrameworkVersion>v4.0</TargetFrameworkVersion>
+    <FrameworkPathOverride>C:\Windows\Microsoft.NET\Framework\v4.0.30319</FrameworkPathOverride>
+    <FileAlignment>512</FileAlignment>
+    <StartupObject>ClipManager.Program</StartupObject>
+    <NoWin32Manifest>False</NoWin32Manifest>
+    <BaseIntermediateOutputPath>$(SolutionDir)..\obj\</BaseIntermediateOutputPath>
+    <OutputPath>$(SolutionDir)..\bin\</OutputPath>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <PlatformTarget>x86</PlatformTarget>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>.</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <PlatformTarget>x86</PlatformTarget>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>.</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies">
+      <Version>1.0.3</Version>
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    
+    <Compile Include="Application\Configuration\ConfigurationManager.cs" />
+    <Compile Include="Application\History\HistoryManager.cs" />
+
+    <Compile Include="Domain\Clip\ClipHistory.cs" />
+    <Compile Include="Domain\Clip\ClipSetManager.cs" />
+    <Compile Include="Domain\Configuration\Configuration.cs" />
+    <Compile Include="Domain\Configuration\HotkeyConfig.cs" />
+    <Compile Include="Domain\Models\ClipContentType.cs" />
+    <Compile Include="Domain\Models\ClipItem.cs" />
+    <Compile Include="Domain\Models\ClipSet.cs" />
+    <Compile Include="Domain\Models\DefaultMenuItem.cs" />
+    <Compile Include="Domain\Models\PopupPosition.cs" />
+    <Compile Include="Domain\Models\ScreenCorner.cs" />
+
+    <Compile Include="Infrastructure\Clipboard\CaretPositionDetector.cs" />
+    <Compile Include="Infrastructure\Clipboard\ClipboardMonitor.cs" />
+    <Compile Include="Infrastructure\Clipboard\ClipboardWriter.cs" />
+    <Compile Include="Infrastructure\Hotkeys\HotkeyManager.cs" />
+    <Compile Include="Infrastructure\Messaging\IMessenger.cs" />
+    <Compile Include="Infrastructure\Messaging\MessengerFactory.cs" />
+    <Compile Include="Infrastructure\Windows\StartupManager.cs" />
+    <Compile Include="Infrastructure\Windows\ProcessWindowFinder.cs" />
+    <Compile Include="Infrastructure\Windows\Win32MessageDecoder.cs" />
+    <Compile Include="Infrastructure\Windows\WinHelper.cs" />
+    <Compile Include="Infrastructure\Windows\WndFilter.cs" />
+
+    <Compile Include="WinForms\Configuration\ConfigurationForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="WinForms\CustomInputDialog.cs" />
+    <Compile Include="WinForms\Components\IconManager.cs" />
+    <Compile Include="WinForms\Components\MessengerUI.cs" />
+    <Compile Include="WinForms\Controls\HotkeyInputControl.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="WinForms\FixedItems\AddFixedItemDialog.cs" />
+    <Compile Include="WinForms\FixedItems\ManageFixedItemsDialog.cs" />
+    <Compile Include="WinForms\Menus\ContextMenuStripEx.cs" />
+    <Compile Include="WinForms\Menus\CustomToolStripMenuItem.cs" />
+    <Compile Include="WinForms\Menus\CustomToolStripProfessionalRenderer.cs" />
+    <Compile Include="WinForms\Menus\HiddenContextMenuStrip.cs" />
+    <Compile Include="WinForms\Search\SearchForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="WinForms\Tray\TrayApplicationContext.cs" />
+
+    <Compile Include="WinForms\AssemblyInfo\AssemblyInfo.cs" />
+    <!--
+    <Compile Include="MainForm.cs" />
+    <Compile Include="OldTrayApplicationContext.cs" />
+    -->
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

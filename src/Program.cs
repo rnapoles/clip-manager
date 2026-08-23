@@ -7,7 +7,7 @@ namespace ClipManager
     /// <summary>
     /// Main program entry point for ClipManager application
     /// </summary>
-    public class ClipManager
+    public class Program
     {
         /// <summary>
         /// Application entry point
