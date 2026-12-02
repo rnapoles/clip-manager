@@ -829,5 +829,53 @@ namespace ClipManager
         {
             _fixedClips.Clear();
         }
+
+        /// <summary>
+        /// Moves a fixed clip to a new position in the list
+        /// </summary>
+        /// <param name="item">The clip item to move</param>
+        /// <param name="newIndex">The target index (0-based)</param>
+        /// <returns>True if moved, false if item not found or index invalid</returns>
+        public bool MoveFixedClip(ClipItem item, int newIndex)
+        {
+            if (item == null || newIndex < 0 || newIndex >= _fixedClips.Count)
+            {
+                return false;
+            }
+
+            // Find the item
+            int currentIndex = _fixedClips.IndexOf(item);
+            if (currentIndex < 0)
+            {
+                // Fall back to TextContent match
+                for (int i = 0; i < _fixedClips.Count; i++)
+                {
+                    if (string.Equals(_fixedClips[i].TextContent, item.TextContent, StringComparison.Ordinal))
+                    {
+                        currentIndex = i;
+                        break;
+                    }
+                }
+            }
+
+            if (currentIndex < 0 || currentIndex == newIndex)
+            {
+                return false;
+            }
+
+            // Move the item
+            ClipItem clipToMove = _fixedClips[currentIndex];
+            _fixedClips.RemoveAt(currentIndex);
+            _fixedClips.Insert(newIndex, clipToMove);
+
+            _changesSinceLastSave++;
+            if (_changesSinceLastSave >= 10)
+            {
+                _changesSinceLastSave = 0;
+                OnAutoSaveRequested();
+            }
+
+            return true;
+        }
     }
 }

@@ -20,6 +20,8 @@ namespace ClipManager
         private TextBox  _inputValue;
         private Button   _addFixedItemButton;
         private Button   _removeFixedItemButton;
+        private Button   _moveUpButton;
+        private Button   _moveDownButton;
         private Button   _hideDialogButton;
 
         // The item currently loaded into the edit fields (null = adding new)
@@ -31,7 +33,7 @@ namespace ClipManager
             _clipHistory = clipHistory;
 
             Text       = "Manage Fixed Items";
-            ClientSize = new Size(400, 380);
+            ClientSize = new Size(400, 420);
 
             BuildControls();
             WireEvents();
@@ -80,30 +82,49 @@ namespace ClipManager
                 Width    = 376
             };
 
-            // Buttons
+            // Buttons - Row 1: Add/Save and Remove
             _addFixedItemButton = new Button
             {
                 Name     = "AddFixedItemButton",
-                Text     = "Add / Update",
+                Text     = "✚",
                 Location = new Point(12, 276),
-                Width    = 120,
+                Width    = 182,
                 Enabled  = false
             };
 
             _removeFixedItemButton = new Button
             {
                 Name     = "RemoveFixedItemButton",
-                Text     = "Remove",
-                Location = new Point(144, 276),
-                Width    = 120,
+                Text     = "🗑️",
+                Location = new Point(206, 276),
+                Width    = 182,
+                Enabled  = false
+            };
+
+            // Buttons - Row 2: Move Up, Move Down, and Hide
+            _moveUpButton = new Button
+            {
+                Name     = "MoveUpButton",
+                Text     = "▲",
+                Location = new Point(12, 310),
+                Width    = 90,
+                Enabled  = false
+            };
+
+            _moveDownButton = new Button
+            {
+                Name     = "MoveDownButton",
+                Text     = "▼",
+                Location = new Point(110, 310),
+                Width    = 90,
                 Enabled  = false
             };
 
             _hideDialogButton = new Button
             {
                 Name     = "HideDialogButton",
-                Text     = "Close",
-                Location = new Point(268, 276),
+                Text     = "➜]",
+                Location = new Point(268, 310),
                 Width    = 120
             };
 
@@ -116,6 +137,8 @@ namespace ClipManager
                 _inputValue,
                 _addFixedItemButton,
                 _removeFixedItemButton,
+                _moveUpButton,
+                _moveDownButton,
                 _hideDialogButton
             });
         }
@@ -130,6 +153,8 @@ namespace ClipManager
             _inputValue.TextChanged        += (s, e) => UpdateButtonState();
             _addFixedItemButton.Click      += AddFixedItemButton_Click;
             _removeFixedItemButton.Click   += RemoveFixedItemButton_Click;
+            _moveUpButton.Click            += MoveUpButton_Click;
+            _moveDownButton.Click          += MoveDownButton_Click;
             _hideDialogButton.Click        += (s, e) => HideDialog();
         }
 
@@ -171,9 +196,14 @@ namespace ClipManager
             bool hasText = !string.IsNullOrWhiteSpace(_inputDisplayLabel.Text) &&
                            !string.IsNullOrWhiteSpace(_inputValue.Text);
 
-            _addFixedItemButton.Text    = _selectedItem != null ? "Update" : "Add";
+            _addFixedItemButton.Text    = _selectedItem != null ? "💾" : "✚";
             _addFixedItemButton.Enabled = hasText;
             _removeFixedItemButton.Enabled = _selectedItem != null;
+
+            // Enable move buttons based on selection and position
+            int selectedIndex = _fixedClipList.SelectedIndex;
+            _moveUpButton.Enabled = selectedIndex > 0;
+            _moveDownButton.Enabled = selectedIndex >= 0 && selectedIndex < _fixedClipList.Items.Count - 1;
         }
 
         // ─── Event handlers ────────────────────────────────────────────
@@ -245,6 +275,32 @@ namespace ClipManager
             _clipHistory.RemoveFixedClip(_selectedItem);
             RefreshList();
             ClearFields();
+        }
+
+        private void MoveUpButton_Click(object sender, EventArgs e)
+        {
+            int selectedIndex = _fixedClipList.SelectedIndex;
+            if (selectedIndex <= 0) return;
+
+            ClipItem item = _fixedClipList.SelectedItem as ClipItem;
+            if (item == null) return;
+
+            _clipHistory.MoveFixedClip(item, selectedIndex - 1);
+            RefreshList();
+            _fixedClipList.SelectedIndex = selectedIndex - 1;
+        }
+
+        private void MoveDownButton_Click(object sender, EventArgs e)
+        {
+            int selectedIndex = _fixedClipList.SelectedIndex;
+            if (selectedIndex < 0 || selectedIndex >= _fixedClipList.Items.Count - 1) return;
+
+            ClipItem item = _fixedClipList.SelectedItem as ClipItem;
+            if (item == null) return;
+
+            _clipHistory.MoveFixedClip(item, selectedIndex + 1);
+            RefreshList();
+            _fixedClipList.SelectedIndex = selectedIndex + 1;
         }
     }
 }
